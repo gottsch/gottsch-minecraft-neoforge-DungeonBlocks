@@ -21,7 +21,7 @@ package mod.gottsch.forge.dungeonblocks.core.block;
 
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import mod.gottsch.forge.dungeonblocks.core.item.ModItems;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
 import java.util.function.Supplier;
@@ -44,18 +44,18 @@ public enum ChainSize {
     /** 10px long, 7 wide, a 2px bar. */
     MEDIUM("medium_chain_link", 6.0 / 16.0, () -> ModItems.MEDIUM_CHAIN.get());
 
-    private final ResourceLocation linkModel;
+    private final Identifier linkModel;
     private final double pitch;
     private final Supplier<Item> item;
 
     ChainSize(String linkModel, double pitch, Supplier<Item> item) {
-        this.linkModel = ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/" + linkModel);
+        this.linkModel = Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/" + linkModel);
         this.pitch = pitch;
         this.item = item;
     }
 
     /** The link model, registered as an additional model and drawn along the chain. */
-    public ResourceLocation getLinkModel() {
+    public Identifier getLinkModel() {
         return linkModel;
     }
 

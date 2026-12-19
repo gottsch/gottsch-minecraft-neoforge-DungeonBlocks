@@ -19,6 +19,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import mod.gottsch.forge.dungeonblocks.core.damage.ModDamageTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -69,8 +70,8 @@ public class ChevalDeFriseBlock extends Block {
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (entity instanceof LivingEntity && !level.isClientSide) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+        if (entity instanceof LivingEntity && !level.isClientSide()) {
             entity.hurt(ModDamageTypes.spikes(level), 1.0F);
         }
     }

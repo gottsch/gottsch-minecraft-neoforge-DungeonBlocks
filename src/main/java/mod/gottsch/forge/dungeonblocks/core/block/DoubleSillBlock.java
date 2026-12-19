@@ -55,7 +55,7 @@ public class DoubleSillBlock extends WaterloggedNonCubeFacingBlock {
 	 * of blocks beside the gable, and leave holes to see through above its walls.
 	 */
 	@Override
-	public VoxelShape getOcclusionShape(BlockState state, BlockGetter getter, BlockPos pos) {
+	public VoxelShape getOcclusionShape(BlockState state) {
 		Direction direction = state.getValue(FACING);
 
 		return switch (direction) {

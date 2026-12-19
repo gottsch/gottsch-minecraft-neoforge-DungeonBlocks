@@ -17,6 +17,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.blockentity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.HolderLookup;
 import mod.gottsch.forge.dungeonblocks.core.block.SwingingChainBlock;
 import mod.gottsch.forge.dungeonblocks.core.state.properties.ChainFixture;
@@ -248,7 +250,7 @@ public class SwingingChainBlockEntity extends BlockEntity {
 	 * @param depth how many segments below the top the contact happened
 	 */
 	public void nudge(LivingEntity mover, int depth) {
-		if (this.level == null || this.level.isClientSide) {
+		if (this.level == null || this.level.isClientSide()) {
 			return;
 		}
 		double speed = mover.getDeltaMovement().horizontalDistance();
@@ -297,36 +299,40 @@ public class SwingingChainBlockEntity extends BlockEntity {
 		}
 	}
 
-	private void writeSwing(CompoundTag tag) {
+	private void writeSwing(ValueOutput tag) {
 		tag.putBoolean("Swinging", this.swinging);
 		tag.putFloat("SwingYaw", this.swingYaw);
 		tag.putFloat("SwingAmplitude", this.swingAmplitude);
 		tag.putLong("SwingStartTick", this.swingStartTick);
 	}
 
-	private void readSwing(CompoundTag tag) {
-		this.swinging = tag.getBoolean("Swinging");
-		this.swingYaw = tag.getFloat("SwingYaw");
-		this.swingAmplitude = tag.getFloat("SwingAmplitude");
-		this.swingStartTick = tag.getLong("SwingStartTick");
+	private void readSwing(ValueInput tag) {
+		this.swinging = tag.getBooleanOr("Swinging", false);
+		this.swingYaw = tag.getFloatOr("SwingYaw", 0F);
+		this.swingAmplitude = tag.getFloatOr("SwingAmplitude", 0F);
+		this.swingStartTick = tag.getLongOr("SwingStartTick", 0L);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
+	protected void saveAdditional(ValueOutput tag) {
+		super.saveAdditional(tag);
 		writeSwing(tag);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	protected void loadAdditional(ValueInput tag) {
+		super.loadAdditional(tag);
 		readSwing(tag);
 	}
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+		// the same fields that writeSwing saves
 		CompoundTag tag = new CompoundTag();
-		writeSwing(tag);
+		tag.putBoolean("Swinging", this.swinging);
+		tag.putFloat("SwingYaw", this.swingYaw);
+		tag.putFloat("SwingAmplitude", this.swingAmplitude);
+		tag.putLong("SwingStartTick", this.swingStartTick);
 		return tag;
 	}
 

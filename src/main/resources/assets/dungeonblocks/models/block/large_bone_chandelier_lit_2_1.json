@@ -4,7 +4,7 @@
   "textures": {
     "bone": "dungeonblocks:block/skeleton_bottom",
     "candle": "minecraft:block/candle_lit",
-    "chain": "minecraft:block/chain",
+    "chain": "minecraft:block/iron_chain",
     "skull": "dungeonblocks:block/skeleton_head",
     "particle": "dungeonblocks:block/skeleton_bottom"
   },

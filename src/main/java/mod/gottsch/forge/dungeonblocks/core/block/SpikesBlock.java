@@ -19,6 +19,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import mod.gottsch.forge.dungeonblocks.core.damage.ModDamageTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,12 +61,12 @@ public class SpikesBlock extends PyramidBlock {
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         if (!(entity instanceof LivingEntity)) {
             return;
         }
         entity.makeStuckInBlock(state, new Vec3(0.8D, 0.75D, 0.8D));
-        if (!level.isClientSide && (entity.xOld != entity.getX() || entity.zOld != entity.getZ())) {
+        if (!level.isClientSide() && (entity.xOld != entity.getX() || entity.zOld != entity.getZ())) {
             double dx = Math.abs(entity.getX() - entity.xOld);
             double dz = Math.abs(entity.getZ() - entity.zOld);
             if (dx >= 0.003D || dz >= 0.003D) {
@@ -75,7 +76,7 @@ public class SpikesBlock extends PyramidBlock {
     }
 
     @Override
-    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
+    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
         if (state.getValue(FACING) == Direction.UP) {
             entity.causeFallDamage(fallDistance + 2.0F, 2.0F, ModDamageTypes.spikes(level));
         } else {

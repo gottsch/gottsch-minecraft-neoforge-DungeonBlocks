@@ -20,7 +20,6 @@
 package mod.gottsch.forge.dungeonblocks.core.block;
 
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.ItemInteractionResult;
 import mod.gottsch.forge.dungeonblocks.core.block.BrazierBlock.BrazierFire;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -90,24 +89,24 @@ public class FireBasketBlock extends HangingFixtureBlock {
 
     /** A torch or flint and steel lights it, a soul torch with soul fire; embers can still be struck to a flame. */
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player,
+    protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
         BrazierFire fire = state.getValue(FIRE);
         boolean soul = held.is(Blocks.SOUL_TORCH.asItem());
         boolean igniter = soul || held.is(Items.FLINT_AND_STEEL) || held.is(Blocks.TORCH.asItem());
         boolean burning = fire == BrazierFire.LIT || fire == BrazierFire.SOUL;
         if (!player.getAbilities().mayBuild || burning || state.getValue(WATERLOGGED) || !igniter) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(FIRE, soul ? BrazierFire.SOUL : BrazierFire.LIT), Block.UPDATE_ALL_IMMEDIATE);
             level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             if (held.is(Items.FLINT_AND_STEEL)) {
-                held.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                held.hurtAndBreak(1, player, hand);
             }
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /** An empty main hand puts it out. */
@@ -116,12 +115,12 @@ public class FireBasketBlock extends HangingFixtureBlock {
         if (!player.getAbilities().mayBuild || !player.getMainHandItem().isEmpty() || state.getValue(FIRE) == BrazierFire.NONE) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(FIRE, BrazierFire.NONE), Block.UPDATE_ALL_IMMEDIATE);
             level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7F, 1.2F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /** Water floods in: the fire goes out. */

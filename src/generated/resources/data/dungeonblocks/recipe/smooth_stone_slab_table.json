@@ -2,19 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "x": {
-      "item": "minecraft:smooth_stone_slab"
-    },
-    "y": {
-      "item": "minecraft:smooth_stone"
-    }
+    "x": "minecraft:smooth_stone_slab",
+    "y": "minecraft:smooth_stone"
   },
   "pattern": [
     "xxx",
     "y y"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:smooth_stone_slab_table"
   }
 }

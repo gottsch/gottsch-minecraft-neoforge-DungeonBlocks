@@ -17,6 +17,10 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity;
 
+import com.mojang.serialization.Codec;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import mod.gottsch.forge.dungeonblocks.core.item.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -102,7 +106,7 @@ public class BucketEntity extends PotEntity {
 	}
 
 	@Override
-	public InteractionResult interact(Player player, InteractionHand hand) {
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
 		if (this.isTumbled()) {
 			return InteractionResult.PASS;
 		}
@@ -126,16 +130,13 @@ public class BucketEntity extends PotEntity {
 		} else {
 			return InteractionResult.PASS;
 		}
-		return InteractionResult.sidedSuccess(this.level().isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
-	public boolean hurt(DamageSource damageSource, float amount) {
-		if (this.isInvulnerableTo(damageSource) || this.isRemoved()) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableToBase(damageSource) || this.isRemoved()) {
 			return false;
-		}
-		if (this.level().isClientSide) {
-			return true;
 		}
 		if (damageSource.getEntity() instanceof Player player) {
 			if (player.getAbilities().instabuild) {
@@ -143,7 +144,7 @@ public class BucketEntity extends PotEntity {
 				return true;
 			}
 			if (this.isTumbled()) {
-				this.spawnAtLocation(new ItemStack(ModItems.WOODEN_BUCKET.get()));
+				this.spawnAtLocation(level, new ItemStack(ModItems.WOODEN_BUCKET.get()));
 				this.discard();
 				return true;
 			}
@@ -177,7 +178,7 @@ public class BucketEntity extends PotEntity {
 
 	/** Server side only; the client sees the change through the synced flag. */
 	private void setFilledWithSound(boolean filled, SoundEvent sound) {
-		if (this.level().isClientSide) {
+		if (this.level().isClientSide()) {
 			return;
 		}
 		this.setFilled(filled);
@@ -194,16 +195,14 @@ public class BucketEntity extends PotEntity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("Filled")) {
-			this.setFilled(compound.getBoolean("Filled"));
-		}
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		input.read("Filled", Codec.BOOL).ifPresent(this::setFilled);
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("Filled", this.isFilled());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("Filled", this.isFilled());
 	}
 }

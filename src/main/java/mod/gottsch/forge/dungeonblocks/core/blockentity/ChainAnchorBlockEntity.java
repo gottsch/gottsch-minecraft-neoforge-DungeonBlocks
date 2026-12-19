@@ -19,10 +19,19 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.blockentity;
 
+import com.mojang.logging.LogUtils;
+import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
+import java.util.List;
+import java.nio.ByteBuffer;
+import com.mojang.serialization.Codec;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.HolderLookup;
 import mod.gottsch.forge.dungeonblocks.core.block.ChainSize;
 import mod.gottsch.forge.dungeonblocks.core.block.ChainAnchorBlock;
-import mod.gottsch.forge.dungeonblocks.core.blockentity.client.ChainRenderer;
+ import mod.gottsch.forge.dungeonblocks.core.blockentity.client.ChainRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -125,8 +134,8 @@ public class ChainAnchorBlockEntity extends BlockEntity {
         if (level == null) {
             return;
         }
-        if (level.isClientSide) {
-            ChainRenderer.add(worldPosition);
+        if (level.isClientSide()) {
+             ChainRenderer.add(worldPosition);
         } else if (hasChains()) {
             // checked a tick later, by the block: the other end of a chain may have gone while this
             // one was unloaded, or a structure may have placed only half of one
@@ -137,54 +146,70 @@ public class ChainAnchorBlockEntity extends BlockEntity {
     @Override
     public void setRemoved() {
         super.setRemoved();
-        if (level != null && level.isClientSide) {
-            ChainRenderer.remove(worldPosition);
+        if (level != null && level.isClientSide()) {
+             ChainRenderer.remove(worldPosition);
         }
     }
 
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
-        if (level != null && level.isClientSide) {
-            ChainRenderer.remove(worldPosition);
+        if (level != null && level.isClientSide()) {
+             ChainRenderer.remove(worldPosition);
         }
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        out = tag.contains("Out", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Out")) : null;
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        out = input.getLong("Out").map(BlockPos::of).orElse(null);
         // no size saved: a chain from before medium chains, so giant
-        outSize = ChainSize.byId(tag.getByte("OutSize"));
+        outSize = ChainSize.byId(input.getByteOr("OutSize", (byte) 0));
         in.clear();
-        ListTag offsets = tag.getList("In", Tag.TAG_LONG);
-        byte[] sizes = tag.getByteArray("InSizes");
+        List<Long> offsets = input.listOrEmpty("In", Codec.LONG).stream().toList();
+        byte[] sizes = input.read("InSizes", Codec.BYTE_BUFFER).map(ChainAnchorBlockEntity::bytes).orElse(new byte[0]);
         for (int i = 0; i < offsets.size(); i++) {
-            in.put(BlockPos.of(((LongTag) offsets.get(i)).getAsLong()), ChainSize.byId(i < sizes.length ? sizes[i] : 0));
+            in.put(BlockPos.of(offsets.get(i)), ChainSize.byId(i < sizes.length ? sizes[i] : 0));
         }
+    }
+
+    private static byte[] bytes(ByteBuffer buffer) {
+        byte[] bytes = new byte[buffer.remaining()];
+        buffer.duplicate().get(bytes);
+        return bytes;
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        writeChains(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        writeChains(output, false);
     }
 
-    private void writeChains(CompoundTag tag) {
+    /** @param alwaysIn write the In list even when empty (see {@link #getUpdateTag}) */
+    private void writeChains(ValueOutput output, boolean alwaysIn) {
         if (out != null) {
-            tag.putLong("Out", out.asLong());
-            tag.putByte("OutSize", (byte) outSize.ordinal());
+            output.putLong("Out", out.asLong());
+            output.putByte("OutSize", (byte) outSize.ordinal());
         }
-        if (!in.isEmpty()) {
-            ListTag list = new ListTag();
+        if (!in.isEmpty() || alwaysIn) {
+            ValueOutput.TypedOutputList<Long> list = output.list("In", Codec.LONG);
             byte[] sizes = new byte[in.size()];
             int i = 0;
             for (Map.Entry<BlockPos, ChainSize> entry : in.entrySet()) {
-                list.add(LongTag.valueOf(entry.getKey().asLong()));
+                list.add(entry.getKey().asLong());
                 sizes[i++] = (byte) entry.getValue().ordinal();
             }
-            tag.put("In", list);
-            tag.putByteArray("InSizes", sizes);
+            if (!in.isEmpty()) {
+                output.store("InSizes", Codec.BYTE_BUFFER, ByteBuffer.wrap(sizes));
+            }
+        }
+    }
+
+    /** The chains are cut, and their items dropped, when the anchor goes. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level != null && !level.isClientSide()) {
+            ChainAnchorBlock.cutChains(level, pos, this);
         }
     }
 
@@ -200,11 +225,10 @@ public class ChainAnchorBlockEntity extends BlockEntity {
      */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
-        writeChains(tag);
-        if (!tag.contains("In")) {
-            tag.put("In", new ListTag());
+        try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), LogUtils.getLogger())) {
+            TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
+            writeChains(output, true);
+            return output.buildResult();
         }
-        return tag;
     }
 }

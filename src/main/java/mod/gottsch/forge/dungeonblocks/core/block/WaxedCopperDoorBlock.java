@@ -19,6 +19,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
@@ -57,7 +59,7 @@ public class WaxedCopperDoorBlock extends DoorBlock {
       level.setBlock(pos, state, 10);
       this.playSound(player, level, pos, (Boolean)state.getValue(OPEN));
       level.gameEvent(player, this.isOpen(state) ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-      return InteractionResult.sidedSuccess(level.isClientSide);
+      return InteractionResult.SUCCESS;
    }
 
    public static boolean isWoodenDoor(BlockState state) {
@@ -70,8 +72,8 @@ public class WaxedCopperDoorBlock extends DoorBlock {
 
    /** The other half follows when this one becomes a different copper door: see {@link CopperDoorHalves}. */
    @Override
-   public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+   public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
       BlockState follow = CopperDoorHalves.follow(state, direction, neighbor);
-      return follow != null ? follow : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+      return follow != null ? follow : super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
    }
 }

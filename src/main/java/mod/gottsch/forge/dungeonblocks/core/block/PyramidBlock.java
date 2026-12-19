@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.EnumMap;
@@ -48,7 +48,7 @@ import java.util.Map;
  * neighbour keeps rendering its face - a full-cube occlusion shape would cut holes in them.
  */
 public class PyramidBlock extends Block {
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
     private static final Map<Direction, VoxelShape> BASE = slabs(1);
 
@@ -82,7 +82,7 @@ public class PyramidBlock extends Block {
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    public VoxelShape getOcclusionShape(BlockState state) {
         return BASE.get(state.getValue(FACING));
     }
 

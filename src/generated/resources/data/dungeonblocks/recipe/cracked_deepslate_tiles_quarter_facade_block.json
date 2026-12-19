@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "minecraft:cracked_deepslate_tiles"
-  },
+  "ingredient": "minecraft:cracked_deepslate_tiles",
   "result": {
     "count": 4,
     "id": "dungeonblocks:cracked_deepslate_tiles_quarter_facade_block"

@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "dungeonblocks:item/red_flask",
+    "model": {
+      "type": "dungeonblocks:pot",
+      "entity": "dungeonblocks:red_flask"
+    }
+  }
+}

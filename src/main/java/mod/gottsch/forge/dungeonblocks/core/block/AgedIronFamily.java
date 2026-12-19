@@ -57,7 +57,7 @@ public final class AgedIronFamily {
             Function<Properties, Block> factory) {
         AgedIronFamily family = new AgedIronFamily();
         for (Age age : ages) {
-            family.blocks.put(age, Registration.BLOCKS.register(age.id(stem), () -> factory.apply(props.apply(age))));
+            family.blocks.put(age, Registration.block(age.id(stem), () -> factory.apply(props.apply(age))));
         }
         return family;
     }

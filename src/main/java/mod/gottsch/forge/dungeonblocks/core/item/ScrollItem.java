@@ -17,6 +17,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.item;
 
+import net.minecraft.world.entity.EntitySpawnReason;
 import mod.gottsch.forge.dungeonblocks.core.entity.ModEntityTypes;
 import mod.gottsch.forge.dungeonblocks.core.entity.ScrollEntity;
 import mod.gottsch.forge.dungeonblocks.core.entity.ScrollVariant;
@@ -58,8 +59,8 @@ public class ScrollItem extends Item {
 
 	/** Lays a scroll of this design at {@code at}, turned to {@code yaw}, if there is room for it. */
 	public InteractionResult lay(Level level, Vec3 at, float yaw, @Nullable Player player, ItemStack stack) {
-		if (!level.isClientSide) {
-			ScrollEntity scroll = ModEntityTypes.SCROLL.get().create(level);
+		if (!level.isClientSide()) {
+			ScrollEntity scroll = ModEntityTypes.SCROLL.get().create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 			if (scroll == null) {
 				return InteractionResult.PASS;
 			}
@@ -76,6 +77,6 @@ public class ScrollItem extends Item {
 		if (player == null || !player.getAbilities().instabuild) {
 			stack.shrink(1);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 }

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/chain"
+    "particle": "minecraft:block/iron_chain"
   }
 }

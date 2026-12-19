@@ -19,6 +19,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.item;
 
+import net.minecraft.world.entity.EntitySpawnReason;
 import mod.gottsch.forge.dungeonblocks.core.entity.ModEntityTypes;
 import mod.gottsch.forge.dungeonblocks.core.entity.SkeletonRemainsEntity;
 import net.minecraft.core.Direction;
@@ -54,8 +55,8 @@ public class SkeletonRemainsItem extends Item {
         Direction face = context.getClickedFace();
         Level level = context.getLevel();
         Player player = context.getPlayer();
-        if (!level.isClientSide) {
-            SkeletonRemainsEntity remains = ModEntityTypes.SKELETON_REMAINS.get().create(level);
+        if (!level.isClientSide()) {
+            SkeletonRemainsEntity remains = ModEntityTypes.SKELETON_REMAINS.get().create(level, EntitySpawnReason.SPAWN_ITEM_USE);
             if (remains == null) {
                 return InteractionResult.PASS;
             }
@@ -95,6 +96,6 @@ public class SkeletonRemainsItem extends Item {
         if (player == null || !player.getAbilities().instabuild) {
             context.getItemInHand().shrink(1);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 }

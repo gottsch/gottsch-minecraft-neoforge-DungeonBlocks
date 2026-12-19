@@ -17,6 +17,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.DungeonBannerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,7 +46,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
@@ -134,7 +136,7 @@ public class DungeonBannerBlock extends AbstractBannerBlock {
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		LevelReader level = context.getLevel();
 		BlockPos pos = context.getClickedPos();
-		if (pos.getY() <= level.getMinBuildHeight()
+		if (pos.getY() <= level.getMinY()
 				|| !level.getBlockState(pos.below()).canBeReplaced(context)) {
 			return null;
 		}
@@ -185,8 +187,7 @@ public class DungeonBannerBlock extends AbstractBannerBlock {
 	 * loot condition.
 	 */
 	@Override
-	public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-			LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
 		DoubleBlockHalf half = state.getValue(HALF);
 		boolean towardPartner = direction == (half == DoubleBlockHalf.UPPER ? Direction.DOWN : Direction.UP);
 
@@ -197,7 +198,7 @@ public class DungeonBannerBlock extends AbstractBannerBlock {
 		} else if (direction == state.getValue(FACING).getOpposite() && !state.canSurvive(level, pos)) {
 			return Blocks.AIR.defaultBlockState();
 		}
-		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
 	}
 
 	/**
@@ -209,7 +210,7 @@ public class DungeonBannerBlock extends AbstractBannerBlock {
 	 */
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide && player.isCreative()) {
+		if (!level.isClientSide() && player.isCreative()) {
 			BlockPos otherPos = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos.above();
 			BlockState otherState = level.getBlockState(otherPos);
 			if (otherState.is(this) && otherState.getValue(HALF) != state.getValue(HALF)) {

@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "i": {
-      "item": "minecraft:iron_ingot"
-    },
-    "n": {
-      "item": "minecraft:iron_nugget"
-    }
+    "i": "minecraft:iron_ingot",
+    "n": "minecraft:iron_nugget"
   },
   "pattern": [
     "nnn",

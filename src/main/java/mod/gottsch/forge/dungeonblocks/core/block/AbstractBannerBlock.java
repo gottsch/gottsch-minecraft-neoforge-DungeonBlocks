@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -62,7 +62,7 @@ import java.util.Map;
  */
 public abstract class AbstractBannerBlock extends Block implements EntityBlock {
 
-	public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
 	/**
 	 * Whether this banner's cloth moves. Per-banner, toggled with an empty hand. The client config
@@ -107,7 +107,7 @@ public abstract class AbstractBannerBlock extends Block implements EntityBlock {
 	}
 
 	@Override
-	public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+	public boolean propagatesSkylightDown(BlockState state) {
 		return true;
 	}
 
@@ -126,13 +126,13 @@ public abstract class AbstractBannerBlock extends Block implements EntityBlock {
 		if (!player.getMainHandItem().isEmpty()) {
 			return InteractionResult.PASS;
 		}
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			boolean animated = !state.getValue(ANIMATED);
 			setAnimated(level, pos, state, animated);
 			level.playSound(null, pos, SoundEvents.WOOL_HIT, SoundSource.BLOCKS,
 					0.6F, animated ? 1.2F : 0.8F);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	/**

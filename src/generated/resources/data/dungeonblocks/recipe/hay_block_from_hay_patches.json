@@ -3,12 +3,8 @@
   "category": "building",
   "key": {
     "x": [
-      {
-        "item": "dungeonblocks:hay_patch_block"
-      },
-      {
-        "item": "dungeonblocks:dirty_hay_patch_block"
-      }
+      "dungeonblocks:hay_patch_block",
+      "dungeonblocks:dirty_hay_patch_block"
     ]
   },
   "pattern": [
@@ -17,7 +13,6 @@
     "xxx"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:hay_block"
   }
 }

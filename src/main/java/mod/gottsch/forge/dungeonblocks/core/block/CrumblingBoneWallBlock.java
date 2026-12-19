@@ -19,6 +19,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -75,7 +77,7 @@ public class CrumblingBoneWallBlock extends WallPatternBlock {
     /** A punch. The client's own creative break never comes here, so creative can still clear one. */
     @Override
     public void attack(BlockState state, Level level, BlockPos pos, Player player) {
-        if (!level.isClientSide && !state.getValue(SHAKING) && !player.isShiftKeyDown()) {
+        if (!level.isClientSide() && !state.getValue(SHAKING) && !player.isShiftKeyDown()) {
             setOff(level, pos, state);
         }
         super.attack(state, level, pos, player);
@@ -87,18 +89,18 @@ public class CrumblingBoneWallBlock extends WallPatternBlock {
         if (!player.getMainHandItem().isEmpty() || player.isShiftKeyDown() || state.getValue(SHAKING)) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             setOff(level, pos, state);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean moving) {
-        if (!level.isClientSide && !state.getValue(SHAKING) && level.hasNeighborSignal(pos)) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean moving) {
+        if (!level.isClientSide() && !state.getValue(SHAKING) && level.hasNeighborSignal(pos)) {
             setOff(level, pos, state);
         }
-        super.neighborChanged(state, level, pos, block, fromPos, moving);
+        super.neighborChanged(state, level, pos, block, orientation, moving);
     }
 
     /** A tick on a still block is the tremor arriving from a neighbour; on a shaking one it is the fall. */
@@ -123,7 +125,7 @@ public class CrumblingBoneWallBlock extends WallPatternBlock {
         level.setBlock(pos, state.setValue(SHAKING, true), Block.UPDATE_CLIENTS);
         level.scheduleTick(pos, state.getBlock(), CrumblingFloorBlock.CRUMBLE_DELAY);
         level.playSound(null, pos, SoundEvents.BONE_BLOCK_BREAK, SoundSource.BLOCKS, 0.8F,
-                0.5F + level.random.nextFloat() * 0.3F);
+                0.5F + level.getRandom().nextFloat() * 0.3F);
         level.gameEvent(null, GameEvent.BLOCK_CHANGE, pos);
         for (Direction direction : Direction.values()) {
             BlockPos next = pos.relative(direction);

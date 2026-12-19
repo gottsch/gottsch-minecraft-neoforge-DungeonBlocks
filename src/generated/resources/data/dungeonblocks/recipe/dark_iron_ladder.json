@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "minecraft:coal"
-    },
-    "i": {
-      "item": "minecraft:iron_ingot"
-    }
+    "c": "minecraft:coal",
+    "i": "minecraft:iron_ingot"
   },
   "pattern": [
     "i i",

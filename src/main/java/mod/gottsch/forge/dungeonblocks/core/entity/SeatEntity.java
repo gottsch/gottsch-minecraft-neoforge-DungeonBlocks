@@ -19,6 +19,10 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity;
 
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.network.syncher.SynchedEntityData;
 import mod.gottsch.forge.dungeonblocks.core.block.StoneBenchBlock;
 import net.minecraft.core.BlockPos;
@@ -74,7 +78,7 @@ public class SeatEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && (getPassengers().isEmpty()
+        if (!level().isClientSide() && (getPassengers().isEmpty()
                 || !(level().getBlockState(blockPosition()).getBlock() instanceof StoneBenchBlock))) {
             ejectPassengers();
             discard();
@@ -112,10 +116,16 @@ public class SeatEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput input) {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput output) {
+    }
+
+    /** Can't be hurt: it goes when its rider stands up. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
     }
 }

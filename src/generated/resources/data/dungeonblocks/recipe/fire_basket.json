@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "dungeonblocks:brazier_block"
-    },
-    "c": {
-      "item": "minecraft:chain"
-    }
+    "b": "dungeonblocks:brazier_block",
+    "c": "minecraft:iron_chain"
   },
   "pattern": [
     "c c",
@@ -15,7 +11,6 @@
     " b "
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:fire_basket"
   }
 }

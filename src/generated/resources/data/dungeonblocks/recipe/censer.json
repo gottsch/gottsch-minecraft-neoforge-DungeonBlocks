@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "minecraft:chain"
-    },
-    "i": {
-      "item": "minecraft:iron_ingot"
-    },
-    "k": {
-      "tag": "minecraft:coals"
-    }
+    "c": "minecraft:iron_chain",
+    "i": "minecraft:iron_ingot",
+    "k": "#minecraft:coals"
   },
   "pattern": [
     " c ",
@@ -18,7 +12,6 @@
     " i "
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:censer"
   }
 }

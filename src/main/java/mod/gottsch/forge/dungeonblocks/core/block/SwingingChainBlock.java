@@ -17,7 +17,9 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.ScheduledTickAccess;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.SwingingChainBlockEntity;
 import mod.gottsch.forge.dungeonblocks.core.state.properties.ChainFixture;
 import net.minecraft.core.BlockPos;
@@ -146,7 +148,7 @@ public class SwingingChainBlock extends Block implements EntityBlock {
 	}
 
 	@Override
-	public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+	public boolean propagatesSkylightDown(BlockState state) {
 		return true;
 	}
 
@@ -172,7 +174,7 @@ public class SwingingChainBlock extends Block implements EntityBlock {
 		BlockPos above = pos.above();
 		BlockState supporting = level.getBlockState(above);
 		return supporting.is(this)
-				|| supporting.is(Blocks.CHAIN)
+				|| supporting.is(Blocks.IRON_CHAIN)
 				|| (supporting.getBlock() instanceof WallRingBlock
 						&& supporting.getValue(WallRingBlock.FACING) != Direction.UP)
 				|| supporting.isFaceSturdy(level, above, Direction.DOWN);
@@ -180,8 +182,7 @@ public class SwingingChainBlock extends Block implements EntityBlock {
 
 	/** Keeps {@link #TOP} honest as chains are stacked onto or broken off the top of this one. */
 	@Override
-	public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-			LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
 		if (direction == Direction.UP) {
 			state = state.setValue(TOP, !neighborState.is(this));
 		}
@@ -189,7 +190,7 @@ public class SwingingChainBlock extends Block implements EntityBlock {
 			// scheduled rather than returned as air so the chain and its fixture actually drop.
 			// Each break cascades to the link below on the next tick, so a long chain visibly
 			// unzips downward — the same idiom vanilla scaffolding uses.
-			level.scheduleTick(pos, this, 1);
+			ticks.scheduleTick(pos, this, 1);
 		}
 		return state;
 	}
@@ -228,8 +229,8 @@ public class SwingingChainBlock extends Block implements EntityBlock {
 	 * non-colliding and still notice you.
 	 */
 	@Override
-	public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-		if (level.isClientSide || !(entity instanceof LivingEntity living) || !living.isAlive()) {
+	public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+		if (level.isClientSide() || !(entity instanceof LivingEntity living) || !living.isAlive()) {
 			return;
 		}
 		BlockPos topPos = findTop(level, pos);
@@ -248,40 +249,40 @@ public class SwingingChainBlock extends Block implements EntityBlock {
 	 * unlit (or non-lightable) fixture takes it back off.
 	 */
 	@Override
-	protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+	protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		ChainFixture fixture = state.getValue(FIXTURE);
 
 		// a soul torch lights a fire basket with soul fire, which is its own fixture
 		boolean soul = fixture.isFireBasket() && held.is(Blocks.SOUL_TORCH.asItem());
 		boolean igniter = soul || held.is(Items.FLINT_AND_STEEL) || held.is(Blocks.TORCH.asItem());
 		if (fixture.isLightable() && !state.getValue(LIT) && igniter) {
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				ChainFixture burning = !fixture.isFireBasket() ? fixture
 						: soul ? ChainFixture.SOUL_FIRE_BASKET : ChainFixture.FIRE_BASKET;
 				level.setBlock(pos, state.setValue(FIXTURE, burning).setValue(LIT, true), Block.UPDATE_ALL);
 				level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
 				if (held.is(Items.FLINT_AND_STEEL)) {
-					held.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+					held.hurtAndBreak(1, player, hand);
 				}
 			}
-			return ItemInteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 
 		if (!fixture.isPresent()) {
 			ChainFixture attaching = fixtureFor(held);
 			if (!attaching.isPresent() || !canHoldFixture(level, pos)) {
-				return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+				return InteractionResult.TRY_WITH_EMPTY_HAND;
 			}
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				level.setBlock(pos, state.setValue(FIXTURE, attaching).setValue(LIT, false), Block.UPDATE_ALL);
 				level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.7F, 1.1F);
 				if (!player.getAbilities().instabuild) {
 					held.shrink(1);
 				}
 			}
-			return ItemInteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
-		return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+		return InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
 	/** An empty main hand puts a lit fixture out, or else takes the fixture off. */
@@ -291,7 +292,7 @@ public class SwingingChainBlock extends Block implements EntityBlock {
 		if (!player.getMainHandItem().isEmpty() || !fixture.isPresent()) {
 			return InteractionResult.PASS;
 		}
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			if (fixture.isLightable() && state.getValue(LIT)) {
 				// soul fire put out leaves a plain fire basket
 				ChainFixture out = fixture == ChainFixture.SOUL_FIRE_BASKET ? ChainFixture.FIRE_BASKET : fixture;
@@ -301,7 +302,7 @@ public class SwingingChainBlock extends Block implements EntityBlock {
 				detachFixture(state, level, pos);
 			}
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	/** Pops the fixture back into the world and clears it from the state. */
@@ -382,22 +383,22 @@ public class SwingingChainBlock extends Block implements EntityBlock {
 	 * drawn — so pop it off instead of letting it silently vanish.
 	 */
 	@Override
-	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos,
-			boolean isMoving) {
-		super.neighborChanged(state, level, pos, block, fromPos, isMoving);
-		if (!level.isClientSide && state.getValue(FIXTURE).isPresent()
-				&& fromPos.equals(pos.below()) && level.getBlockState(pos.below()).is(this)) {
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
+		super.neighborChanged(state, level, pos, block, orientation, isMoving);
+		if (!level.isClientSide() && state.getValue(FIXTURE).isPresent()
+				// 26.1 no longer says which neighbour changed; a chain below a fixture is reason enough
+				&& level.getBlockState(pos.below()).is(this)) {
 			detachFixture(state, level, pos);
 		}
 	}
 
 	/** Breaking the segment drops its fixture too; the loot table only covers the chain itself. */
 	@Override
-	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-		if (!level.isClientSide && !newState.is(this) && state.getValue(FIXTURE).isPresent()) {
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+		// only called when the block itself changed
+		if (state.getValue(FIXTURE).isPresent()) {
 			popResource(level, pos, dropFor(state.getValue(FIXTURE)));
 		}
-		super.onRemove(state, level, pos, newState, isMoving);
 	}
 
 	/**

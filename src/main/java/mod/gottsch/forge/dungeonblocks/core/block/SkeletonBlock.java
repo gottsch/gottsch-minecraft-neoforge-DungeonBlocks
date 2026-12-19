@@ -15,6 +15,10 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import mod.gottsch.neo.gottschcore.block.FacingBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -103,9 +107,9 @@ public class SkeletonBlock extends FacingBlock implements SimpleWaterloggedBlock
 	}
 
 	@Override
-	public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor levelAccessor, BlockPos pos, BlockPos p_56930_) {
-		Waterlogging.tickWater(state, levelAccessor, pos);
-		return super.updateShape(state, direction, newState, levelAccessor, pos, p_56930_);
+	public BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos p_56930_, BlockState newState, RandomSource random) {
+		Waterlogging.tickWater(state, levelAccessor, ticks, pos);
+		return super.updateShape(state, levelAccessor, ticks, pos, direction, p_56930_, newState, random);
 	}
 
 	@Override
@@ -130,14 +134,14 @@ public class SkeletonBlock extends FacingBlock implements SimpleWaterloggedBlock
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			BlockPos blockPos = pos.relative(state.getValue(FACING).getOpposite());
 
 			FluidState otherFluidState = level.getFluidState(blockPos);
 			boolean isWaterAtOther = otherFluidState.getType() == Fluids.WATER;
 
 			level.setBlock(blockPos, state.setValue(PART, EnumPartType.TOP).setValue(WATERLOGGED, isWaterAtOther), 3);
-			level.blockUpdated(pos, Blocks.AIR);
+			level.updateNeighborsAt(pos, Blocks.AIR);
 			state.updateNeighbourShapes(level, pos, 3);
 		}
 	}
@@ -155,14 +159,12 @@ public class SkeletonBlock extends FacingBlock implements SimpleWaterloggedBlock
 	 * with water destroyed both halves instead of flooding them.
 	 */
 	@Override
-	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-		if (!newState.is(this)) {
-			BlockPos blockPos = pos.relative(towardOtherHalf(state));
-			if (level.getBlockState(blockPos).getBlock() == this) {
-				Block.updateOrDestroy(state, Blocks.AIR.defaultBlockState(), level, blockPos, 3);
-			}
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+		// only called when the block itself changed
+		BlockPos blockPos = pos.relative(towardOtherHalf(state));
+		if (level.getBlockState(blockPos).getBlock() == this) {
+			Block.updateOrDestroy(state, Blocks.AIR.defaultBlockState(), level, blockPos, 3);
 		}
-		super.onRemove(state, level, pos, newState, isMoving);
 	}
 
 	/**
@@ -173,7 +175,7 @@ public class SkeletonBlock extends FacingBlock implements SimpleWaterloggedBlock
 	 */
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide && player.isCreative()) {
+		if (!level.isClientSide() && player.isCreative()) {
 			BlockPos otherPos = pos.relative(towardOtherHalf(state));
 			BlockState otherState = level.getBlockState(otherPos);
 			if (otherState.is(this) && otherState.getValue(PART) != state.getValue(PART)) {

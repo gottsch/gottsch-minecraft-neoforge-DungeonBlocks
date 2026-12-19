@@ -18,42 +18,37 @@
 package mod.gottsch.forge.dungeonblocks.core.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import mod.gottsch.forge.dungeonblocks.core.entity.PotEntity;
-import mod.gottsch.forge.dungeonblocks.core.item.PotItem;
-import net.minecraft.client.Minecraft;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.special.NoDataSpecialModelRenderer;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Renders the pot props in the inventory (and in hand, on the ground, in item frames) as real 3D
  * geometry, the way a block item renders, instead of as a flat sprite.
  *
- * <p>How this hooks up: the pot item models are declared with {@code "parent": "builtin/entity"},
- * which bakes to a vanilla {@code BuiltInModel} whose {@code isCustomRenderer()} is {@code true}.
- * That makes {@code ItemRenderer} skip quad rendering and call
- * {@code IClientItemExtensions.of(stack).getCustomRenderer().renderByItem(...)} instead — see
- * {@link mod.gottsch.forge.dungeonblocks.core.setup.ClientSetup#registerClientExtensions}. The per-context placement (the 30/225 GUI tilt, hand and ground
- * transforms) comes from the {@code display} block those models copy from vanilla
- * {@code block/block.json}, so the pots sit exactly where a block item would.
+ * <p>How this hooks up: each pot's {@code items/<id>.json} is a {@code minecraft:special} model of
+ * type {@code dungeonblocks:pot} naming the pot's entity type, registered in
+ * {@link mod.gottsch.forge.dungeonblocks.core.setup.ClientSetup}. Its {@code base} model has no
+ * geometry, only the {@code display} block copied from vanilla {@code block/block.json}, so the pots
+ * sit exactly where a block item would.
  *
- * <p>One shared instance serves every pot: the shape is looked up from the stack's {@link PotItem},
- * so adding a pot needs no change here — only a new {@link PotVariant} in {@code ClientSetup}.
+ * <p>One renderer is baked per pot, from the {@link PotVariant} of its entity type, so adding a pot
+ * needs no change here — only a new {@link PotVariant} in {@code ClientSetup}.
  *
  * @author Mark Gottschling on Jul 26, 2026
  */
-@OnlyIn(Dist.CLIENT)
-public class PotItemRenderer extends BlockEntityWithoutLevelRenderer {
+public class PotItemRenderer implements NoDataSpecialModelRenderer {
 
 	/**
 	 * The tallest pot is 0.875 blocks, so scaling by ~1.08 makes it fill its slot like a full block
@@ -62,65 +57,73 @@ public class PotItemRenderer extends BlockEntityWithoutLevelRenderer {
 	 */
 	private static final float INVENTORY_SCALE = 1.08F;
 
-	private static PotItemRenderer instance;
+	/** Every pot shape, by its entity type's id. */
+	private static final Map<Identifier, PotVariant> VARIANTS = new HashMap<>();
 
-	private final Map<EntityType<?>, PotVariant> variants = new HashMap<>();
-	private final Map<EntityType<?>, EntityModel<PotEntity>> baked = new HashMap<>();
+	private final PotVariant variant;
+	private final EntityModel<PotRenderState> model;
+	/** An upright, full prop: the item never shows one tipped over or emptied. */
+	private final PotRenderState state = new PotRenderState();
 
-	private PotItemRenderer() {
-		super(Minecraft.getInstance().getBlockEntityRenderDispatcher(),
-				Minecraft.getInstance().getEntityModels());
-	}
-
-	/**
-	 * Lazily created: the client extensions are registered during mod loading, long
-	 * before the model set is usable, so nothing here may be touched until the first actual render.
-	 */
-	public static PotItemRenderer getInstance() {
-		if (instance == null) {
-			instance = new PotItemRenderer();
-		}
-		return instance;
+	private PotItemRenderer(PotVariant variant, EntityModel<PotRenderState> model) {
+		this.variant = variant;
+		this.model = model;
 	}
 
 	public static void setVariants(List<PotVariant> variants) {
-		PotItemRenderer renderer = getInstance();
-		renderer.variants.clear();
-		renderer.baked.clear();
-		variants.forEach(variant -> renderer.variants.put(variant.entityType().get(), variant));
+		VARIANTS.clear();
+		variants.forEach(variant -> VARIANTS.put(BuiltInRegistries.ENTITY_TYPE.getKey(variant.entityType().get()), variant));
 	}
 
 	@Override
-	public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
-			MultiBufferSource buffer, int packedLight, int packedOverlay) {
-		if (!(stack.getItem() instanceof PotItem potItem)) {
-			return;
-		}
-		EntityType<PotEntity> type = potItem.getEntityType();
-		PotVariant variant = this.variants.get(type);
-		if (variant == null) {
-			return;
-		}
-
-		// baked on first use, not at construction — see getInstance()
-		EntityModel<PotEntity> model = this.baked.computeIfAbsent(type, t -> variant.modelFactory()
-				.apply(Minecraft.getInstance().getEntityModels().bakeLayer(variant.layer())));
-
+	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords,
+			boolean hasFoil, int outlineColor) {
 		poseStack.pushPose();
-		// ItemRenderer has already applied this context's display transform and shifted the origin
-		// to the corner of the item's unit cube, so start by moving to its centre.
+		applyTransform(poseStack);
+		collector.submitModel(this.model, this.state, poseStack, this.variant.texture(), lightCoords, overlayCoords,
+				outlineColor, null);
+		poseStack.popPose();
+	}
+
+	/**
+	 * The item renderer has already applied this context's display transform and shifted the origin
+	 * to the corner of the item's unit cube.
+	 */
+	private void applyTransform(PoseStack poseStack) {
+		// start from the centre of the cube
 		poseStack.translate(0.5D, 0.5D, 0.5D);
 		poseStack.scale(INVENTORY_SCALE, INVENTORY_SCALE, INVENTORY_SCALE);
 		// drop to the bottom of the pot's own height so it ends up vertically centred in the slot
-		poseStack.translate(0.0D, -variant.halfHeight(), 0.0D);
+		poseStack.translate(0.0D, -this.variant.halfHeight(), 0.0D);
 		// the standard entity-model transform: mirror, then lift the 24px root pivot to the floor.
 		// After this the geometry stands upward from the current origin (same as PotRenderer).
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
 		poseStack.translate(0.0D, -1.501D, 0.0D);
+	}
 
-		VertexConsumer vertexConsumer = buffer.getBuffer(model.renderType(variant.texture()));
-		model.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay,
-				0xFFFFFFFF);
-		poseStack.popPose();
+	@Override
+	public void getExtents(Consumer<Vector3fc> output) {
+		PoseStack poseStack = new PoseStack();
+		applyTransform(poseStack);
+		this.model.root().getExtentsForGui(poseStack, output);
+	}
+
+	/** {@code {"type": "dungeonblocks:pot", "entity": "<the pot's entity type>"}} */
+	public record Unbaked(Identifier entity) implements NoDataSpecialModelRenderer.Unbaked {
+		public static final MapCodec<Unbaked> MAP_CODEC = Identifier.CODEC.fieldOf("entity").xmap(Unbaked::new, Unbaked::entity);
+
+		@Override
+		public MapCodec<Unbaked> type() {
+			return MAP_CODEC;
+		}
+
+		@Override
+		public @Nullable PotItemRenderer bake(SpecialModelRenderer.BakingContext context) {
+			PotVariant variant = VARIANTS.get(this.entity);
+			if (variant == null) {
+				return null;
+			}
+			return new PotItemRenderer(variant, variant.modelFactory().apply(context.entityModelSet().bakeLayer(variant.layer())));
+		}
 	}
 }

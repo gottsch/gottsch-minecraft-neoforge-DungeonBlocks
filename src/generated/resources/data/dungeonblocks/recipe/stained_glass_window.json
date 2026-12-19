@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "minecraft:blue_stained_glass_pane"
-    },
-    "n": {
-      "item": "minecraft:iron_nugget"
-    },
-    "r": {
-      "item": "minecraft:red_stained_glass_pane"
-    }
+    "b": "minecraft:blue_stained_glass_pane",
+    "n": "minecraft:iron_nugget",
+    "r": "minecraft:red_stained_glass_pane"
   },
   "pattern": [
     "rbr",

@@ -21,7 +21,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceKey;
 import mod.gottsch.forge.dungeonblocks.core.entity.ModEntityTypes;
 import net.minecraft.data.loot.LootTableSubProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -74,7 +74,7 @@ public class ModEntityLootTables implements LootTableSubProvider {
 	 * ashes, and usually a little gold. A structure can still override it per urn, as for any pot.
 	 */
 	private void cineraryUrn(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> consumer) {
-		consumer.accept(ModEntityTypes.CINERARY_URN.get().getDefaultLootTable(), LootTable.lootTable()
+		consumer.accept(ModEntityTypes.CINERARY_URN.get().getDefaultLootTable().orElseThrow(), LootTable.lootTable()
 				.withPool(LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(LootItem.lootTableItem(Items.BONE_MEAL)
@@ -89,6 +89,6 @@ public class ModEntityLootTables implements LootTableSubProvider {
 
 	/** A pool-less table: valid, resolvable, and yields nothing. */
 	private void noDrops(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> consumer, EntityType<?> type) {
-		consumer.accept(type.getDefaultLootTable(), LootTable.lootTable());
+		consumer.accept(type.getDefaultLootTable().orElseThrow(), LootTable.lootTable());
 	}
 }

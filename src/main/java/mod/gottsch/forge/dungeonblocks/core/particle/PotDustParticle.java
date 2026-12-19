@@ -20,12 +20,10 @@ package mod.gottsch.forge.dungeonblocks.core.particle;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.util.RandomSource;
 
 /**
  * The puff of dust thrown off when a ceramic pot shatters: vanilla {@code POOF} in every respect
@@ -48,7 +46,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * @author Mark Gottschling on Jul 25, 2026
  */
-public class PotDustParticle extends TextureSheetParticle {
+public class PotDustParticle extends SingleQuadParticle {
 
 	// POOF's 0.1F/6.0F, scaled to ~45%: 0.04..0.24, averaging ~0.11 -> ~0.22 blocks across.
 	// The r*r weighting is vanilla's and keeps most motes small with the occasional bigger one.
@@ -60,7 +58,7 @@ public class PotDustParticle extends TextureSheetParticle {
 
 	protected PotDustParticle(ClientLevel level, SpriteSet sprites, double x, double y, double z,
 			double xd, double yd, double zd) {
-		super(level, x, y, z);
+		super(level, x, y, z, sprites.first());
 		this.sprites = sprites;
 
 		// note the negative gravity — POOF rises as it fades rather than settling
@@ -85,8 +83,8 @@ public class PotDustParticle extends TextureSheetParticle {
 	}
 
 	@Override
-	public ParticleRenderType getRenderType() {
-		return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+	public SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
 	}
 
 	@Override
@@ -96,7 +94,6 @@ public class PotDustParticle extends TextureSheetParticle {
 		this.setSpriteFromAge(this.sprites);
 	}
 
-	@OnlyIn(Dist.CLIENT)
 	public static class Provider implements ParticleProvider<SimpleParticleType> {
 		private final SpriteSet sprites;
 
@@ -106,7 +103,7 @@ public class PotDustParticle extends TextureSheetParticle {
 
 		@Override
 		public Particle createParticle(SimpleParticleType particleType, ClientLevel level,
-				double x, double y, double z, double xd, double yd, double zd) {
+				double x, double y, double z, double xd, double yd, double zd, RandomSource random) {
 			return new PotDustParticle(level, this.sprites, x, y, z, xd, yd, zd);
 		}
 	}

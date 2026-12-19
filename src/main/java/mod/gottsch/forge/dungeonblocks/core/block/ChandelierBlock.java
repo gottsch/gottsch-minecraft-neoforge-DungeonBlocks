@@ -19,7 +19,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -117,13 +117,12 @@ public class ChandelierBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighbourPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
         if (direction == Direction.UP && !state.canSurvive(level, pos)) {
             return Blocks.AIR.defaultBlockState();
         }
-        Waterlogging.tickWater(state, level, pos);
-        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+        Waterlogging.tickWater(state, level, ticks, pos);
+        return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbour, random);
     }
 
     @Override
@@ -132,29 +131,29 @@ public class ChandelierBlock extends Block implements SimpleWaterloggedBlock {
         if (!player.getAbilities().mayBuild || !state.getValue(LIT) || !player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             setLit(level, state, pos, false);
             level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         boolean igniter = held.is(Items.FLINT_AND_STEEL) || held.is(Blocks.TORCH.asItem());
         if (!player.getAbilities().mayBuild || state.getValue(LIT) || state.getValue(WATERLOGGED) || !igniter) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             setLit(level, state, pos, true);
             level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             if (held.is(Items.FLINT_AND_STEEL)) {
-                held.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                held.hurtAndBreak(1, player, hand);
             }
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     private static void setLit(Level level, BlockState state, BlockPos pos, boolean lit) {

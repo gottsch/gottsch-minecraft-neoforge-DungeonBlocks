@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "minecraft:light_gray_concrete"
-  },
+  "ingredient": "minecraft:light_gray_concrete",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:light_gray_concrete_ledge_block"
   }
 }

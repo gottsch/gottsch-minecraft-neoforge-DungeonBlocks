@@ -19,6 +19,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -29,7 +30,7 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -41,7 +42,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -54,7 +55,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -95,6 +95,9 @@ import java.util.Optional;
  * or more later.
  */
 public class SarcophagusBlock extends SlabTableBlock implements EntityBlock {
+    /** Minecraft's empty loot table, which 26.1 no longer names in {@code BuiltInLootTables}. */
+    private static final Identifier EMPTY_LOOT = Identifier.withDefaultNamespace("empty");
+
 	public static final MapCodec<SarcophagusBlock> CODEC = simpleCodec(SarcophagusBlock::new);
 
 	@Override
@@ -157,7 +160,7 @@ public class SarcophagusBlock extends SlabTableBlock implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             boolean open = !state.getValue(OPEN);
             level.setBlock(pos, state.setValue(OPEN, open), 2);
             BlockPos otherPos = pos.relative(towardOtherHalf(state));
@@ -170,7 +173,7 @@ public class SarcophagusBlock extends SlabTableBlock implements EntityBlock {
                 disturb(serverLevel, pos, state, player);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -193,7 +196,7 @@ public class SarcophagusBlock extends SlabTableBlock implements EntityBlock {
         // the middle of the lid, over the seam between the halves
         Vec3 top = new Vec3((headPos.getX() + footPos.getX()) / 2.0 + 0.5, pos.getY() + lidTop(),
                 (headPos.getZ() + footPos.getZ()) / 2.0 + 0.5);
-        switch (tomb.rollOutcome(level.random)) {
+        switch (tomb.rollOutcome(level.getRandom())) {
             case LOOT -> spillLoot(level, tomb, top, player);
             case GUARDIAN -> raiseGuardian(level, tomb, top, headPos, footPos, player);
             default -> { }
@@ -208,8 +211,8 @@ public class SarcophagusBlock extends SlabTableBlock implements EntityBlock {
 
     /** The loot spills out over the lid, rolled as chest loot for the player who opened the tomb. */
     private static void spillLoot(ServerLevel level, SarcophagusBlockEntity tomb, Vec3 top, Player player) {
-        ResourceLocation id = tomb.getLootTable();
-        if (id == null || BuiltInLootTables.EMPTY.location().equals(id)) {
+        Identifier id = tomb.getLootTable();
+        if (id == null || EMPTY_LOOT.equals(id)) {
             return;
         }
         if (player instanceof ServerPlayer serverPlayer) {
@@ -234,13 +237,13 @@ public class SarcophagusBlock extends SlabTableBlock implements EntityBlock {
      */
     private static void raiseGuardian(ServerLevel level, SarcophagusBlockEntity tomb, Vec3 top,
                                       BlockPos headPos, BlockPos footPos, Player player) {
-        ResourceLocation id = tomb.getGuardian();
-        Optional<EntityType<?>> type = id == null ? Optional.empty() : EntityType.byString(id.toString());
+        Identifier id = tomb.getGuardian();
+        Optional<EntityType<?>> type = id == null ? Optional.empty() : BuiltInRegistries.ENTITY_TYPE.getOptional(id);
         if (type.isEmpty()) {
             DungeonBlocks.LOGGER.warn("sarcophagus at {} has an unknown guardian '{}'", headPos, id);
             return;
         }
-        Entity guardian = type.get().create(level);
+        Entity guardian = type.get().create(level, EntitySpawnReason.TRIGGERED);
         if (guardian == null) {
             return;
         }
@@ -250,12 +253,12 @@ public class SarcophagusBlock extends SlabTableBlock implements EntityBlock {
         }
         // facing the player who opened it
         float yaw = (float) (Mth.atan2(player.getZ() - at.z, player.getX() - at.x) * Mth.RAD_TO_DEG) - 90.0F;
-        guardian.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+        guardian.snapTo(at.x, at.y, at.z, yaw, 0.0F);
         if (guardian instanceof Mob mob) {
             mob.yHeadRot = yaw;
             mob.yBodyRot = yaw;
             EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()),
-                    MobSpawnType.TRIGGERED, null);
+                    EntitySpawnReason.TRIGGERED, null);
             if (!player.isCreative() && !player.isSpectator()) {
                 mob.setTarget(player);
             }
@@ -279,7 +282,7 @@ public class SarcophagusBlock extends SlabTableBlock implements EntityBlock {
             }
         }
         for (Vec3 spot : spots) {
-            guardian.moveTo(spot.x, spot.y, spot.z);
+            guardian.snapTo(spot.x, spot.y, spot.z);
             if (level.noCollision(guardian)) {
                 return spot;
             }

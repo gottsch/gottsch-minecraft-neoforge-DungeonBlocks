@@ -19,6 +19,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -62,7 +63,7 @@ public class LeverSconceBlock extends TorchSconceBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         BlockState pulled = state.cycle(POWERED);
@@ -111,12 +112,9 @@ public class LeverSconceBlock extends TorchSconceBlock {
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        if (!moving && !state.is(newState.getBlock())) {
-            if (state.getValue(POWERED)) {
-                updateNeighbours(state, level, pos);
-            }
-            super.onRemove(state, level, pos, newState, moving);
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
+        if (!moving && state.getValue(POWERED)) {
+            updateNeighbours(state, level, pos);
         }
     }
 }

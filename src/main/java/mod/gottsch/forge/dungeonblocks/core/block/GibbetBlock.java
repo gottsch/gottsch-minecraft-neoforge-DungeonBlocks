@@ -19,6 +19,9 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -121,8 +124,7 @@ public class GibbetBlock extends HorizontalDirectionalBlock {
 
     /** Each part needs its neighbours in the stack; losing one destroys the rest, as a unit. */
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighbourPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
         Part part = state.getValue(PART);
         if (direction == Direction.UP && part != Part.TOP) {
             return isPart(neighbour, part.above()) ? state : Blocks.AIR.defaultBlockState();
@@ -144,7 +146,7 @@ public class GibbetBlock extends HorizontalDirectionalBlock {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         Part part = state.getValue(PART);
-        if (!level.isClientSide && player.isCreative() && part != Part.BOTTOM) {
+        if (!level.isClientSide() && player.isCreative() && part != Part.BOTTOM) {
             BlockPos bottom = pos.below(part.ordinal());
             BlockState bottomState = level.getBlockState(bottom);
             if (isPart(bottomState, Part.BOTTOM)) {

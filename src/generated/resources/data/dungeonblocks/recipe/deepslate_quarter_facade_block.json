@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "minecraft:deepslate"
-  },
+  "ingredient": "minecraft:deepslate",
   "result": {
     "count": 4,
     "id": "dungeonblocks:deepslate_quarter_facade_block"

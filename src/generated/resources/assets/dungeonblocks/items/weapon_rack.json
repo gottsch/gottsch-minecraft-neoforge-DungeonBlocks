@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "dungeonblocks:block/weapon_rack"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "dungeonblocks:block/weapon_rack_item_weapons"
+      }
+    ]
+  }
+}

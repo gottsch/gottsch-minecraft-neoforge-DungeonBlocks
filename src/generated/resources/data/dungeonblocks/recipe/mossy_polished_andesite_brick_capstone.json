@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "dungeonblocks:mossy_polished_andesite_bricks"
-  },
+  "ingredient": "dungeonblocks:mossy_polished_andesite_bricks",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:mossy_polished_andesite_brick_capstone"
   }
 }

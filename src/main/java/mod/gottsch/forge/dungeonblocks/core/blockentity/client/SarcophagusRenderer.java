@@ -19,32 +19,34 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.blockentity.client;
 
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.world.phys.AABB;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import mod.gottsch.forge.dungeonblocks.core.block.SarcophagusBlock;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.SarcophagusBlockEntity;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Draws every sarcophagus and coffin lid, always - the way a chest's lid is drawn - so the lid is
@@ -60,7 +62,7 @@ import org.joml.Vector3f;
  * {@link SarcophagusBlock.LidMotion} says: a sarcophagus lid slides along the model's x axis, a
  * coffin lid swings up on its hinge.
  */
-public class SarcophagusRenderer implements BlockEntityRenderer<SarcophagusBlockEntity> {
+public class SarcophagusRenderer implements BlockEntityRenderer<SarcophagusBlockEntity, SarcophagusRenderer.State> {
 
 	@Override
 	public AABB getRenderBoundingBox(SarcophagusBlockEntity blockEntity) {
@@ -82,16 +84,33 @@ public class SarcophagusRenderer implements BlockEntityRenderer<SarcophagusBlock
     }
 
     /** The additional model holding one half's lid, for ClientSetup to register. */
-    public static ModelResourceLocation lidModel(ResourceLocation blockId, BedPart part) {
-        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/" + blockId.getPath() + "_"
-                + (part == BedPart.HEAD ? "head" : "foot") + "_lid"));
+    public static Identifier lidModel(Identifier blockId, BedPart part) {
+        return Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/" + blockId.getPath() + "_"
+                + (part == BedPart.HEAD ? "head" : "foot") + "_lid");
+    }
+
+    /** The lid's half, block, slide and turn, and the light. */
+    public static class State extends BlockEntityRenderState {
+        @Nullable Identifier lid;
+        boolean hinged;
+        BedPart part = BedPart.HEAD;
+        Direction facing = Direction.NORTH;
+        float slide;
+        CardinalLighting lighting = CardinalLighting.DEFAULT;
     }
 
     @Override
-    public void render(SarcophagusBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers,
-                       int light, int overlay) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(SarcophagusBlockEntity be, State out, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(be, out, partialTick, camera, breakProgress);
         BlockState state = be.getBlockState();
-        if (be.getLevel() == null || !(state.getBlock() instanceof SarcophagusBlock)) {
+        if (be.getLevel() == null || !(state.getBlock() instanceof SarcophagusBlock block)) {
+            out.lid = null;
             return;
         }
         boolean open = state.getValue(SarcophagusBlock.OPEN);
@@ -110,22 +129,36 @@ public class SarcophagusRenderer implements BlockEntityRenderer<SarcophagusBlock
         float eased = t * t * (3F - 2F * t);
         be.slide = Mth.lerp(eased, be.slideFrom, open ? 1F : 0F);
 
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        BakedModel lid = Minecraft.getInstance().getModelManager().getModel(lidModel(id, state.getValue(SarcophagusBlock.PART)));
+        out.part = state.getValue(SarcophagusBlock.PART);
+        out.lid = lidModel(BuiltInRegistries.BLOCK.getKey(block), out.part);
+        out.hinged = block.lidMotion() == SarcophagusBlock.LidMotion.HINGE;
+        out.facing = state.getValue(SarcophagusBlock.FACING);
+        out.slide = be.slide;
+        out.lighting = ((ClientLevel) be.getLevel()).cardinalLighting();
+    }
 
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.lid == null) {
+            return;
+        }
         pose.pushPose();
         // turn about the block's centre the way the blockstate turns the baked model (y = yaw + 180,
         // applied as a negative rotation, as vanilla's BlockModelRotation does), then slide
-        Direction facing = state.getValue(SarcophagusBlock.FACING);
         pose.translate(0.5, 0, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180F) % 360F)));
+        pose.mulPose(Axis.YP.rotationDegrees(-((state.facing.toYRot() + 180F) % 360F)));
         pose.translate(-0.5, 0, -0.5);
-        if (((SarcophagusBlock) state.getBlock()).lidMotion() == SarcophagusBlock.LidMotion.HINGE) {
-            hinge(pose, state.getValue(SarcophagusBlock.PART), be.slide);
+        if (state.hinged) {
+            hinge(pose, state.part, state.slide);
         } else {
-            pose.translate(OPEN_SLIDE * be.slide, 0, 0);
+            pose.translate(OPEN_SLIDE * state.slide, 0, 0);
         }
-        drawShaded(be, state, lid, turn(facing), pose, buffers.getBuffer(RenderType.solid()), light, overlay);
+        // shaded per face as the chunk renderer shades a baked block, by the way each face points
+        // once turned, so the moving lid matches the same lid at rest
+        QuadCollection lid = StandaloneModels.get(state.lid);
+        Rotation turn = turn(state.facing);
+        collector.submitCustomGeometry(pose, RenderTypes.solidMovingBlock(), (p, buffer) ->
+                StandaloneModels.draw(p, buffer, lid, state.lighting, turn, state.lightCoords, OverlayTexture.NO_OVERLAY));
         pose.popPose();
     }
 
@@ -142,26 +175,6 @@ public class SarcophagusRenderer implements BlockEntityRenderer<SarcophagusBlock
         pose.translate(-HINGE_FROM.x, -HINGE_FROM.y, -z);
     }
 
-    /**
-     * Draws the model's quads with the per-face shading the chunk renderer gives a baked block -
-     * top faces full bright, north/south dimmer, east/west dimmer still. The vanilla helper
-     * (ModelBlockRenderer.renderModel) skips that, and the sliding lid came out visibly lighter
-     * than the same lid at rest. Ambient occlusion is still not applied; on a lid, with nothing
-     * pressed against it, the difference is slight.
-     */
-    private static void drawShaded(SarcophagusBlockEntity be, BlockState state, BakedModel model, Rotation turn,
-                                   PoseStack pose, VertexConsumer consumer, int light, int overlay) {
-        RandomSource random = RandomSource.create(42L);
-        for (Direction side : SIDES) {
-            for (BakedQuad quad : model.getQuads(state, side, random, ModelData.EMPTY, RenderType.solid())) {
-                // the quad's direction is the unturned model's; shade by the way it faces in the
-                // world, as the chunk renderer does with the blockstate's rotation baked in
-                float shade = be.getLevel().getShade(turn.rotate(quad.getDirection()), quad.isShade());
-                consumer.putBulkData(pose.last(), quad, shade, shade, shade, 1.0F, light, overlay);
-            }
-        }
-    }
-
     /** The horizontal turn the blockstate gives a north-authored model facing `facing`. */
     private static Rotation turn(Direction facing) {
         return switch (facing) {
@@ -171,8 +184,4 @@ public class SarcophagusRenderer implements BlockEntityRenderer<SarcophagusBlock
             default -> Rotation.NONE;
         };
     }
-
-    /** Every face direction, then null for the quads that belong to no face (unculled ones). */
-    private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
-            Direction.WEST, Direction.EAST, null};
 }

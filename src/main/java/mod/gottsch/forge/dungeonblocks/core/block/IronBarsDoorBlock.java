@@ -95,6 +95,6 @@ public class IronBarsDoorBlock extends DoorBlock {
       level.playSound(player, pos, state.getValue(OPEN) ? BlockSetType.IRON.doorOpen() : BlockSetType.IRON.doorClose(),
             SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
       level.gameEvent(player, this.isOpen(state) ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-      return InteractionResult.sidedSuccess(level.isClientSide);
+      return InteractionResult.SUCCESS;
    }
 }

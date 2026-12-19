@@ -19,6 +19,9 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -96,7 +99,7 @@ public class TallPropBlock extends HorizontalDirectionalBlock {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos above = context.getClickedPos().above();
         Level level = context.getLevel();
-        return above.getY() < level.getMaxBuildHeight() && level.getBlockState(above).canBeReplaced(context)
+        return above.getY() <= level.getMaxY() && level.getBlockState(above).canBeReplaced(context)
                 ? defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
                 : null;
     }
@@ -108,8 +111,7 @@ public class TallPropBlock extends HorizontalDirectionalBlock {
 
     /** Losing the other half destroys this one, so the prop breaks as a unit. */
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighbourPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
         boolean lower = state.getValue(HALF) == DoubleBlockHalf.LOWER;
         if (direction == (lower ? Direction.UP : Direction.DOWN)) {
             return neighbour.is(this) && neighbour.getValue(HALF) != state.getValue(HALF)
@@ -125,7 +127,7 @@ public class TallPropBlock extends HorizontalDirectionalBlock {
      */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && state.getValue(HALF) == DoubleBlockHalf.UPPER) {
+        if (!level.isClientSide() && player.isCreative() && state.getValue(HALF) == DoubleBlockHalf.UPPER) {
             BlockPos below = pos.below();
             BlockState lower = level.getBlockState(below);
             if (lower.is(this) && lower.getValue(HALF) == DoubleBlockHalf.LOWER) {

@@ -1,12 +1,14 @@
-// 1.21.1	2026-11-04T07:12:26.3575012	Tags for minecraft:block mod id dungeonblocks
+// 26.1.2	2026-12-18T10:08:34.8332352	Tags for minecraft:block mod id dungeonblocks
 5299b724844dd9899f6958049e9d8adba4cbf88d data/dungeonblocks/tags/block/corbels.json
 27739081a5d31ce3cce51e9b5737aa729cd9def0 data/dungeonblocks/tags/block/ledges.json
 569ca2edba4600f9d750a7bf89f6e37fb4a2b1dd data/minecraft/tags/block/candles.json
 59b54af66e4acb320b461257c638c041a8a16599 data/minecraft/tags/block/climbable.json
-bc67eb789be0e58be78b1e764a71e7cefe034eed data/minecraft/tags/block/doors.json
-597ab54ad6f3350269162ab5a4ecad4e50104be4 data/minecraft/tags/block/mineable/axe.json
-94aa5a6b50b5a720c1bb57778dfc1947c64d085f data/minecraft/tags/block/mineable/pickaxe.json
+0457ec0ad1a58305b163c8bf43b5d01e41df11ed data/minecraft/tags/block/doors.json
+3fce3c77a67b450dc92fd8ecc38736e12179dbb8 data/minecraft/tags/block/mineable/axe.json
+ad87b828a524ec1cccbeed1e9911216273a0c5f8 data/minecraft/tags/block/mineable/pickaxe.json
 1db34afb187befe5ce0693d625239969c6e76aca data/minecraft/tags/block/needs_diamond_tool.json
 33899a5ca1e63a73f136d61edaf50e399bb82df5 data/minecraft/tags/block/needs_stone_tool.json
-f9156fc109f4a4977a7f8d31a02ee99ceac79ef6 data/minecraft/tags/block/slabs.json
+9dd7d5b1397a7b31a3095730b8f55df23ead0677 data/minecraft/tags/block/slabs.json
+b669a0bdd8ff7d8eed1e556859ae8959f198371b data/minecraft/tags/block/stairs.json
 fa22e5a9425be7a3a28bebb6c54bf66b14c9e1f5 data/minecraft/tags/block/sword_efficient.json
+a7ec0729d4ef037a59bd69de7ec8dda58ecb9687 data/minecraft/tags/block/walls.json

@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "item": "dungeonblocks:square_stone_brick"
-    },
-    {
-      "item": "minecraft:moss_block"
-    }
+    "dungeonblocks:square_stone_brick",
+    "minecraft:moss_block"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:mossy_square_stone_brick"
   }
 }

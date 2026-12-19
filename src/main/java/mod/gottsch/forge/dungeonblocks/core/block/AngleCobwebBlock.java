@@ -19,6 +19,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -35,7 +37,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
  * A purely decorative, walk-through corner cobweb. No collision (see
- * {@code Properties.noCollission()} at registration) and no vanilla cobweb slowdown/break behavior -
+ * {@code Properties.noCollision()} at registration) and no vanilla cobweb slowdown/break behavior -
  * it is a plain {@link Block} dressed up with a custom model.
  *
  * <p><strong>It spans the ANGLE between two perpendicular surfaces</strong> - wall and ceiling, or
@@ -105,7 +107,7 @@ public class AngleCobwebBlock extends NonCubeFacingBlock {
 	}
 
 	@Override
-	public BlockState updateShape(BlockState state, Direction direction, BlockState state2, LevelAccessor level, BlockPos pos, BlockPos pos2) {
+	public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos pos2, BlockState state2, RandomSource random) {
 		return direction.getOpposite() == state.getValue(FACING) && !state.canSurvive(level, pos) ? Blocks.AIR.defaultBlockState() : state;
 	}
 

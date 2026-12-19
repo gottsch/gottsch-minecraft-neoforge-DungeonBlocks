@@ -2,18 +2,11 @@
   "type": "minecraft:crafting_shapeless",
   "category": "redstone",
   "ingredients": [
-    {
-      "item": "minecraft:stripped_spruce_log"
-    },
-    {
-      "item": "minecraft:chain"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    }
+    "minecraft:stripped_spruce_log",
+    "minecraft:iron_chain",
+    "minecraft:iron_ingot"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:portcullis_winch"
   }
 }

@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "dungeonblocks:item/big_green_potion",
+    "model": {
+      "type": "dungeonblocks:pot",
+      "entity": "dungeonblocks:big_green_potion"
+    }
+  }
+}

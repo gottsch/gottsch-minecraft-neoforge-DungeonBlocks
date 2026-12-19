@@ -20,7 +20,6 @@
 package mod.gottsch.forge.dungeonblocks.core.block;
 
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -130,17 +129,17 @@ public class ShelfBlock extends WaterloggedNonCubeFacingBlock {
 
     /** A bone in the hand rearranges what lies on the shelf. The bone is only a tool: it is not used up. */
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!stack.is(Items.BONE) || !player.getAbilities().mayBuild) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(CONTENTS, state.getValue(CONTENTS).next()), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.BONE_BLOCK_HIT, SoundSource.BLOCKS, 1.0F,
-                    0.8F + level.random.nextFloat() * 0.4F);
+                    0.8F + level.getRandom().nextFloat() * 0.4F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

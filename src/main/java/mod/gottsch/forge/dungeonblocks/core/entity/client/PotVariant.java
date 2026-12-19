@@ -22,10 +22,9 @@ import mod.gottsch.forge.dungeonblocks.core.entity.PotEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -54,19 +53,18 @@ import java.util.function.Supplier;
  *
  * @author Mark Gottschling on Jul 26, 2026
  */
-@OnlyIn(Dist.CLIENT)
 public record PotVariant(
 		Supplier<EntityType<PotEntity>> entityType,
 		ModelLayerLocation layer,
-		Function<ModelPart, EntityModel<PotEntity>> modelFactory,
-		ResourceLocation texture,
+		Function<ModelPart, EntityModel<PotRenderState>> modelFactory,
+		Identifier texture,
 		float modeledHeight,
 		float modeledWidth,
 		float scale) {
 
 	/** A variant rendered at its modeled size, which is every pot. */
 	public PotVariant(Supplier<EntityType<PotEntity>> entityType, ModelLayerLocation layer,
-			Function<ModelPart, EntityModel<PotEntity>> modelFactory, ResourceLocation texture,
+			Function<ModelPart, EntityModel<PotRenderState>> modelFactory, Identifier texture,
 			float modeledHeight, float modeledWidth) {
 		this(entityType, layer, modelFactory, texture, modeledHeight, modeledWidth, 1.0F);
 	}
@@ -89,7 +87,7 @@ public record PotVariant(
 		return this.modeledWidth / 2.0D;
 	}
 
-	public static ResourceLocation entityTexture(String name) {
-		return ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "textures/entity/" + name + ".png");
+	public static Identifier entityTexture(String name) {
+		return Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "textures/entity/" + name + ".png");
 	}
 }

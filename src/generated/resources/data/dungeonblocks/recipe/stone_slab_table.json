@@ -2,19 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "x": {
-      "item": "minecraft:stone_slab"
-    },
-    "y": {
-      "item": "minecraft:stone"
-    }
+    "x": "minecraft:stone_slab",
+    "y": "minecraft:stone"
   },
   "pattern": [
     "xxx",
     "y y"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:stone_slab_table"
   }
 }

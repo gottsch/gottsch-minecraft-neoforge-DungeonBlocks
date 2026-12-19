@@ -19,6 +19,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.world.level.redstone.Orientation;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.SawTrapBlockEntity;
 import mod.gottsch.forge.dungeonblocks.core.damage.ModDamageTypes;
 import net.minecraft.core.BlockPos;
@@ -110,7 +111,7 @@ public class SawTrapBlock extends Block implements EntityBlock {
     /** Springs when a player steps on it. */
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-        if (!level.isClientSide && entity instanceof Player && !entity.isSpectator()) {
+        if (!level.isClientSide() && entity instanceof Player && !entity.isSpectator()) {
             spring(level, pos, state, entity);
         }
         super.stepOn(level, pos, state, entity);
@@ -118,8 +119,8 @@ public class SawTrapBlock extends Block implements EntityBlock {
 
     /** Springs when a redstone signal turns on; the signal also holds the blade up (see {@link #tick}). */
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean moving) {
-        if (level.isClientSide) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean moving) {
+        if (level.isClientSide()) {
             return;
         }
         boolean powered = level.hasNeighborSignal(pos);
@@ -177,7 +178,7 @@ public class SawTrapBlock extends Block implements EntityBlock {
             victim.hurt(ModDamageTypes.saw(level), DAMAGE);
         }
         level.playSound(null, pos, SoundEvents.UI_STONECUTTER_TAKE_RESULT, SoundSource.BLOCKS, 1.0F,
-                0.7F + level.random.nextFloat() * 0.2F);
+                0.7F + level.getRandom().nextFloat() * 0.2F);
         return true;
     }
 

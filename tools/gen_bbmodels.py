@@ -194,7 +194,7 @@ BONE = "dungeonblocks:block/skeleton_bottom"
 BONE_SIDE = [0, 13, 16, 16]
 BONE_END = [13, 7, 16, 10]
 DARK_IRON = "dungeonblocks:block/dark_iron"
-CHAIN = "minecraft:block/chain"
+CHAIN = "minecraft:block/iron_chain"
 
 
 def skull(p, group, name, x, y, z, size=6, facing="north", yaw=None):

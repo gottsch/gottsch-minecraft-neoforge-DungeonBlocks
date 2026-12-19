@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "item": "minecraft:stripped_spruce_log"
-    },
-    {
-      "item": "minecraft:flint"
-    }
+    "minecraft:stripped_spruce_log",
+    "minecraft:flint"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:sharpened_spruce_log"
   }
 }

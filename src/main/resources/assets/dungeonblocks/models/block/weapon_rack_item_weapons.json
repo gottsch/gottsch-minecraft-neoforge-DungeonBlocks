@@ -1,0 +1,95 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "axe": "minecraft:item/iron_axe",
+    "frame": "dungeonblocks:block/dark_iron",
+    "sword": "minecraft:item/iron_sword",
+    "particle": "dungeonblocks:block/dark_iron"
+  },
+  "elements": [
+    {
+      "name": "sword",
+      "from": [
+        5.72,
+        3.862,
+        7.6
+      ],
+      "to": [
+        16.28,
+        14.422,
+        7.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            16.0,
+            16.0,
+            0.0,
+            0.0
+          ],
+          "texture": "#sword"
+        },
+        "south": {
+          "uv": [
+            16.0,
+            16.0,
+            0.0,
+            0.0
+          ],
+          "texture": "#sword"
+        }
+      },
+      "rotation": {
+        "angle": -45,
+        "axis": "z",
+        "origin": [
+          11.0,
+          9.142,
+          7.6
+        ]
+      }
+    },
+    {
+      "name": "axe",
+      "from": [
+        -1.205,
+        3.2,
+        8.4
+      ],
+      "to": [
+        12.395,
+        16.8,
+        8.4
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#axe"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#axe"
+        }
+      },
+      "rotation": {
+        "angle": -45,
+        "axis": "z",
+        "origin": [
+          5.595,
+          10.0,
+          8.4
+        ]
+      }
+    }
+  ]
+}

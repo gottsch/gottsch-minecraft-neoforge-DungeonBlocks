@@ -17,6 +17,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import mod.gottsch.forge.dungeonblocks.core.particle.ModParticles;
@@ -29,7 +31,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -39,7 +41,6 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -58,6 +59,9 @@ import java.util.List;
  * @author Mark Gottschling on Jul 25, 2026
  */
 public class PotEntity extends Entity {
+    /** Minecraft's empty loot table, which 26.1 no longer names in {@code BuiltInLootTables}. */
+    private static final Identifier EMPTY_LOOT = Identifier.withDefaultNamespace("empty");
+
 
 	private static final EntityDataAccessor<Boolean> DATA_TUMBLED =
 			SynchedEntityData.defineId(PotEntity.class, EntityDataSerializers.BOOLEAN);
@@ -91,7 +95,7 @@ public class PotEntity extends Entity {
 	// worldgen feature can point an individual pot at a richer table instead — same NBT keys
 	// vanilla containers use, so existing tooling and /data commands work unchanged.
 	@Nullable
-	private ResourceLocation lootTable;
+	private Identifier lootTable;
 	private long lootTableSeed;
 
 	// what this pot is made of. Fixed by the EntityType rather than synced or saved: every pot of a
@@ -158,7 +162,7 @@ public class PotEntity extends Entity {
 		super.tick();
 		this.tickedOnce = true;
 
-		if (this.level().isClientSide) {
+		if (this.level().isClientSide()) {
 			return;
 		}
 
@@ -251,7 +255,7 @@ public class PotEntity extends Entity {
 	/**
 	 * Whether a hard knock, a long fall or an attack shatters this prop. True for every pot and
 	 * potion; a prop that returns false is only ever tipped by a knock and never breaks on landing,
-	 * and decides for itself what an attack does by overriding {@link #hurt}.
+	 * and decides for itself what an attack does by overriding {@link #hurtServer}.
 	 */
 	protected boolean isBreakable() {
 		return true;
@@ -273,14 +277,16 @@ public class PotEntity extends Entity {
 	 * @param lootTable table id, or null to fall back to the type default
 	 * @param seed      fixed roll seed, or 0 for a random roll
 	 */
-	public void setLootTable(@Nullable ResourceLocation lootTable, long seed) {
+	public void setLootTable(@Nullable Identifier lootTable, long seed) {
 		this.lootTable = lootTable;
 		this.lootTableSeed = seed;
 	}
 
-	/** The table this pot rolls on shatter: its override if set, else the {@link EntityType} default. */
-	public ResourceLocation getLootTableId() {
-		return this.lootTable != null ? this.lootTable : this.getType().getDefaultLootTable().location();
+	/** The table this pot rolls on shatter: its override if set, else the {@link EntityType} default (or null). */
+	@Nullable
+	public Identifier getLootTableId() {
+		return this.lootTable != null ? this.lootTable
+				: this.getType().getDefaultLootTable().map(ResourceKey::identifier).orElse(null);
 	}
 
 	@Override
@@ -289,8 +295,8 @@ public class PotEntity extends Entity {
 	}
 
 	@Override
-	public boolean hurt(DamageSource damageSource, float amount) {
-		if (this.isInvulnerableTo(damageSource) || this.isRemoved()) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableToBase(damageSource) || this.isRemoved()) {
 			return false;
 		}
 		this.breakAndDrop(damageSource);
@@ -298,7 +304,7 @@ public class PotEntity extends Entity {
 	}
 
 	@Override
-	public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+	public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
 		if (distance >= FALL_BREAK_DISTANCE && this.isBreakable()) {
 			this.breakAndDrop(source);
 		}
@@ -321,7 +327,7 @@ public class PotEntity extends Entity {
 		}
 
 		Level level = this.level();
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			this.releasePayload(damageSource);
 
 			// non-explosive shrapnel burst: shards spray outward in every direction
@@ -377,8 +383,8 @@ public class PotEntity extends Entity {
 			return;
 		}
 
-		ResourceLocation tableId = this.getLootTableId();
-		if (tableId == null || BuiltInLootTables.EMPTY.location().equals(tableId)
+		Identifier tableId = this.getLootTableId();
+		if (tableId == null || EMPTY_LOOT.equals(tableId)
 				|| !(this.level() instanceof ServerLevel serverLevel)) {
 			return;
 		}
@@ -400,25 +406,23 @@ public class PotEntity extends Entity {
 		List<ItemStack> loot = this.lootTableSeed == 0L
 				? table.getRandomItems(params)
 				: table.getRandomItems(params, this.lootTableSeed);
-		loot.forEach(this::spawnAtLocation);
+		loot.forEach(stack -> this.spawnAtLocation(serverLevel, stack));
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.setTumbled(compound.getBoolean("Tumbled"));
-		this.lootTable = compound.contains("LootTable", Tag.TAG_STRING)
-				? ResourceLocation.parse(compound.getString("LootTable"))
-				: null;
-		this.lootTableSeed = compound.getLong("LootTableSeed");
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setTumbled(input.getBooleanOr("Tumbled", false));
+		this.lootTable = input.getString("LootTable").map(Identifier::parse).orElse(null);
+		this.lootTableSeed = input.getLongOr("LootTableSeed", 0L);
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		compound.putBoolean("Tumbled", this.isTumbled());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putBoolean("Tumbled", this.isTumbled());
 		if (this.lootTable != null) {
-			compound.putString("LootTable", this.lootTable.toString());
+			output.putString("LootTable", this.lootTable.toString());
 			if (this.lootTableSeed != 0L) {
-				compound.putLong("LootTableSeed", this.lootTableSeed);
+				output.putLong("LootTableSeed", this.lootTableSeed);
 			}
 		}
 	}

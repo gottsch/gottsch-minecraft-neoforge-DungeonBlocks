@@ -2,21 +2,12 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "item": "dungeonblocks:hewn_tufa"
-    },
-    {
-      "item": "minecraft:bone"
-    },
-    {
-      "item": "minecraft:bone"
-    },
-    {
-      "item": "minecraft:bone"
-    }
+    "dungeonblocks:hewn_tufa",
+    "minecraft:bone",
+    "minecraft:bone",
+    "minecraft:bone"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:jumbled_femurs"
   }
 }

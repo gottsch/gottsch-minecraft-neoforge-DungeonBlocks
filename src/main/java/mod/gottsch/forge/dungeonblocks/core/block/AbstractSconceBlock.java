@@ -29,7 +29,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -72,13 +71,13 @@ public abstract class AbstractSconceBlock extends WaterloggedNonCubeFacingBlock 
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (player.getAbilities().mayBuild && state.getValue(LIT)) {
             extinguish(player, state, level, pos);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (player.getAbilities().mayBuild &&
                 (stack.is(Blocks.TORCH.asItem()) || stack.is(Items.FLINT_AND_STEEL))
                 && !state.getValue(LIT)
@@ -87,9 +86,9 @@ public abstract class AbstractSconceBlock extends WaterloggedNonCubeFacingBlock 
             setLit(level, state, pos, true);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     public static void extinguish(@Nullable Player player, BlockState state, LevelAccessor level, BlockPos pos) {

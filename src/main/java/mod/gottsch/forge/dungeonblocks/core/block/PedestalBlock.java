@@ -19,7 +19,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.core.Direction;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.PedestalBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -72,11 +72,11 @@ public class PedestalBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (held.isEmpty() || !(level.getBlockEntity(pos) instanceof PedestalBlockEntity pedestal) || !pedestal.getItem().isEmpty()) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             player.awardStat(Stats.ITEM_USED.get(held.getItem()));
             pedestal.setItem(held.split(1));
             // creative keeps the item, as it keeps a book put in a chiseled bookshelf
@@ -86,7 +86,7 @@ public class PedestalBlock extends Block implements EntityBlock {
             level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /** Taking the item: main hand only, and empty, so the off hand never takes it. */
@@ -96,13 +96,13 @@ public class PedestalBlock extends Block implements EntityBlock {
                 || pedestal.getItem().isEmpty() || !player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             player.setItemInHand(InteractionHand.MAIN_HAND, pedestal.getItem());
             pedestal.setItem(ItemStack.EMPTY);
             level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /** Scheduled by the block entity's first load, to roll a structure's loot table. */
@@ -119,18 +119,13 @@ public class PedestalBlock extends Block implements EntityBlock {
     }
 
     @Override
-    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return level.getBlockEntity(pos) instanceof PedestalBlockEntity pedestal ? pedestal.signal() : 0;
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock())) {
-            if (level.getBlockEntity(pos) instanceof PedestalBlockEntity pedestal) {
-                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, pedestal.getItem());
-                level.updateNeighbourForOutputSignal(pos, this);
-            }
-            super.onRemove(state, level, pos, newState, moved);
-        }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+        // the item is dropped by PedestalBlockEntity.preRemoveSideEffects
+        level.updateNeighbourForOutputSignal(pos, this);
     }
 }

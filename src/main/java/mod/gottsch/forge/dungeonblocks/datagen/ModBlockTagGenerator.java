@@ -8,13 +8,12 @@ import mod.gottsch.forge.dungeonblocks.core.setup.Registration;
 import mod.gottsch.forge.dungeonblocks.core.tag.ModTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagEntry;
 import net.minecraft.tags.TagKey;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -30,8 +29,8 @@ import java.util.stream.Stream;
 import java.util.concurrent.CompletableFuture;
 
 public class ModBlockTagGenerator extends BlockTagsProvider {
-    public ModBlockTagGenerator(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, DungeonBlocks.MOD_ID, existingFileHelper);
+    public ModBlockTagGenerator(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
+        super(output, lookupProvider, DungeonBlocks.MOD_ID);
     }
 
     @Override
@@ -241,7 +240,7 @@ public class ModBlockTagGenerator extends BlockTagsProvider {
      * anywhere else.
      */
     private void checkCorrectToolBlocksAreMineable() {
-        Set<ResourceLocation> mineable = new HashSet<>();
+        Set<Identifier> mineable = new HashSet<>();
         for (TagKey<Block> tag : List.of(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.MINEABLE_WITH_AXE,
                 BlockTags.MINEABLE_WITH_SHOVEL, BlockTags.MINEABLE_WITH_HOE)) {
             collectElements(tag.location(), mineable, new HashSet<>());
@@ -251,7 +250,7 @@ public class ModBlockTagGenerator extends BlockTagsProvider {
                 .filter(b -> b.get().defaultBlockState().requiresCorrectToolForDrops())
                 .map(DeferredHolder::getId)
                 .filter(id -> !mineable.contains(id))
-                .map(ResourceLocation::toString)
+                .map(Identifier::toString)
                 .sorted()
                 .toList();
         if (!untagged.isEmpty()) {
@@ -261,7 +260,7 @@ public class ModBlockTagGenerator extends BlockTagsProvider {
     }
 
     /** Adds the element ids of a tag built here to {@code out}, following nested tag references. */
-    private void collectElements(ResourceLocation tagId, Set<ResourceLocation> out, Set<ResourceLocation> visited) {
+    private void collectElements(Identifier tagId, Set<Identifier> out, Set<Identifier> visited) {
         if (!visited.add(tagId) || !builders.containsKey(tagId)) {
             return;
         }

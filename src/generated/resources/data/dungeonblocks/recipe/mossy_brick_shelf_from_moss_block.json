@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "dungeonblocks:brick_shelf"
-    },
-    {
-      "item": "minecraft:moss_block"
-    }
+    "dungeonblocks:brick_shelf",
+    "minecraft:moss_block"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:mossy_brick_shelf"
   }
 }

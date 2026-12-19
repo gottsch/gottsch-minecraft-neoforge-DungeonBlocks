@@ -19,6 +19,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -155,8 +157,7 @@ public class TapestryBlock extends HorizontalDirectionalBlock {
      * takes this part down too, and so the whole cloth comes down as a unit.
      */
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighbourPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
         Direction facing = state.getValue(FACING);
         if (direction == facing.getOpposite()) {
             return hasWall(level, pos, facing) ? state : Blocks.AIR.defaultBlockState();
@@ -184,7 +185,7 @@ public class TapestryBlock extends HorizontalDirectionalBlock {
      */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative()) {
+        if (!level.isClientSide() && player.isCreative()) {
             BlockPos origin = origin(pos, state);
             BlockState first = level.getBlockState(origin);
             if (!origin.equals(pos) && first.is(this)) {

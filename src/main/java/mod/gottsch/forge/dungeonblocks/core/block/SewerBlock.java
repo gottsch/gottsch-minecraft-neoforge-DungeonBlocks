@@ -19,6 +19,10 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import mod.gottsch.forge.dungeonblocks.core.state.properties.FacadeShape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -161,13 +165,13 @@ SewerBlock extends NonCubeFacingBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState blockState, Direction direction, BlockState blockState2, LevelAccessor level, BlockPos blockPos, BlockPos blockPos2) {
-        BlockState placementBlockState = super.updateShape(blockState, direction, blockState2, level, blockPos, blockPos2);
+    public BlockState updateShape(BlockState blockState, LevelReader level, ScheduledTickAccess ticks, BlockPos blockPos, Direction direction, BlockPos blockPos2, BlockState blockState2, RandomSource random) {
+        BlockState placementBlockState = super.updateShape(blockState, level, ticks, blockPos, direction, blockPos2, blockState2, random);
         placementBlockState = getBlockStateForPlacement(level, placementBlockState, blockPos);
         return placementBlockState;
     }
 
-    public BlockState getBlockStateForPlacement(LevelAccessor level, BlockState blockState, BlockPos blockPos) {
+    public BlockState getBlockStateForPlacement(BlockGetter level, BlockState blockState, BlockPos blockPos) {
         Direction direction = blockState.getValue(FACING);
         BlockState newState = blockState;
 
@@ -184,7 +188,7 @@ SewerBlock extends NonCubeFacingBlock {
      * @param blockState
      * @return
      */
-    BlockState getStateForSouthDirection(LevelAccessor level, BlockPos blockPos, BlockState blockState) {
+    BlockState getStateForSouthDirection(BlockGetter level, BlockPos blockPos, BlockState blockState) {
         BlockState neighborState;
         Block neighborBlock;
         Direction neighborFacing;
@@ -256,12 +260,12 @@ SewerBlock extends NonCubeFacingBlock {
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState state2, boolean flag) {
-        level.neighborChanged(pos, state.getBlock(), pos);
+        level.neighborChanged(pos, state.getBlock(), null);
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState state2, boolean flag) {
-        level.neighborChanged(pos, state.getBlock(), pos);
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        level.neighborChanged(pos, state.getBlock(), null);
     }
 
     /**

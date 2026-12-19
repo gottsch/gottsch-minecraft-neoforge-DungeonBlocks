@@ -19,6 +19,14 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.blockentity;
 
+import com.mojang.logging.LogUtils;
+import mod.gottsch.forge.dungeonblocks.core.util.LegacyItems;
+import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
+import net.minecraft.world.Containers;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.HolderLookup;
@@ -26,14 +34,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -57,12 +64,15 @@ import java.util.List;
  * item stands on it, rather than while anything does. Put a relic there to open a door.
  */
 public class PedestalBlockEntity extends BlockEntity implements Clearable {
+    /** Minecraft's empty loot table, which 26.1 no longer names in {@code BuiltInLootTables}. */
+    private static final Identifier EMPTY_LOOT = Identifier.withDefaultNamespace("empty");
+
     private ItemStack item = ItemStack.EMPTY;
     @Nullable
-    private ResourceLocation lootTable;
+    private Identifier lootTable;
     private long lootTableSeed;
     @Nullable
-    private ResourceLocation key;
+    private Identifier key;
 
     public PedestalBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntityTypes.PEDESTAL.get(), pos, state);
@@ -99,9 +109,9 @@ public class PedestalBlockEntity extends BlockEntity implements Clearable {
         if (lootTable == null) {
             return;
         }
-        ResourceLocation id = lootTable;
+        Identifier id = lootTable;
         lootTable = null;
-        if (!item.isEmpty() || BuiltInLootTables.EMPTY.location().equals(id)) {
+        if (!item.isEmpty() || EMPTY_LOOT.equals(id)) {
             setChanged();
             return;
         }
@@ -117,7 +127,7 @@ public class PedestalBlockEntity extends BlockEntity implements Clearable {
     public void onLoad() {
         super.onLoad();
         // rolled a tick later, by the block: rolling loot mid-load is too early to change the world
-        if (level != null && !level.isClientSide && lootTable != null) {
+        if (level != null && !level.isClientSide() && lootTable != null) {
             level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
         }
     }
@@ -128,28 +138,36 @@ public class PedestalBlockEntity extends BlockEntity implements Clearable {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        item = tag.contains("Item", Tag.TAG_COMPOUND) ? ItemStack.parseOptional(registries, tag.getCompound("Item")) : ItemStack.EMPTY;
-        lootTable = tag.contains("LootTable", Tag.TAG_STRING) ? ResourceLocation.tryParse(tag.getString("LootTable")) : null;
-        lootTableSeed = tag.getLong("LootTableSeed");
-        key = tag.contains("Key", Tag.TAG_STRING) ? ResourceLocation.tryParse(tag.getString("Key")) : null;
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        item = input.read("Item", LegacyItems.OPTIONAL_STACK).orElse(ItemStack.EMPTY);
+        lootTable = input.getString("LootTable").map(Identifier::tryParse).orElse(null);
+        lootTableSeed = input.getLongOr("LootTableSeed", 0L);
+        key = input.getString("Key").map(Identifier::tryParse).orElse(null);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (!item.isEmpty()) {
-            tag.put("Item", item.saveOptional(registries));
+            output.store("Item", ItemStack.OPTIONAL_CODEC, item);
         }
         if (lootTable != null) {
-            tag.putString("LootTable", lootTable.toString());
+            output.putString("LootTable", lootTable.toString());
             if (lootTableSeed != 0L) {
-                tag.putLong("LootTableSeed", lootTableSeed);
+                output.putLong("LootTableSeed", lootTableSeed);
             }
         }
         if (key != null) {
-            tag.putString("Key", key.toString());
+            output.putString("Key", key.toString());
+        }
+    }
+
+    /** The item drops when the pedestal goes. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level != null) {
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, item);
         }
     }
 
@@ -161,9 +179,12 @@ public class PedestalBlockEntity extends BlockEntity implements Clearable {
     /** The client needs only the item, and must be told when it is gone. */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
-        tag.put("Item", item.saveOptional(registries));
-        return tag;
+        try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), LogUtils.getLogger())) {
+            TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
+            // written even when empty ({}), so the client hears that the item is gone
+            output.store("Item", ItemStack.OPTIONAL_CODEC, item);
+            return output.buildResult();
+        }
     }
 
     /** The item floats above the pedestal's top. */

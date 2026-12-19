@@ -17,6 +17,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.item;
 
+import net.minecraft.world.entity.EntitySpawnReason;
 import mod.gottsch.forge.dungeonblocks.core.entity.ModEntityTypes;
 import mod.gottsch.forge.dungeonblocks.core.entity.TomeEntity;
 import mod.gottsch.forge.dungeonblocks.core.entity.TomeVariant;
@@ -63,8 +64,8 @@ public class TomeItem extends Item {
 	 * block, or on another tome (TomeEntity#interact).
 	 */
 	public InteractionResult lay(Level level, Vec3 at, float yaw, boolean upright, @Nullable Player player, ItemStack stack) {
-		if (!level.isClientSide) {
-			TomeEntity tome = ModEntityTypes.TOME.get().create(level);
+		if (!level.isClientSide()) {
+			TomeEntity tome = ModEntityTypes.TOME.get().create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 			if (tome == null) {
 				return InteractionResult.PASS;
 			}
@@ -82,6 +83,6 @@ public class TomeItem extends Item {
 		if (player == null || !player.getAbilities().instabuild) {
 			stack.shrink(1);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 }

@@ -70,15 +70,15 @@ public class ChainItem extends Item {
         if (!(level.getBlockEntity(pos) instanceof ChainAnchorBlockEntity end)) {
             return InteractionResult.PASS;
         }
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        String dimension = level.dimension().location().toString();
+        String dimension = level.dimension().identifier().toString();
 
-        if (!tag.contains(ANCHOR, Tag.TAG_LONG) || !dimension.equals(tag.getString(DIMENSION))) {
+        if (tag.getLong(ANCHOR).isEmpty() || !dimension.equals(tag.getStringOr(DIMENSION, ""))) {
             if (end.getTarget() != null) {
                 tell(player, "already_chained");
                 return InteractionResult.CONSUME;
@@ -91,7 +91,7 @@ public class ChainItem extends Item {
             return InteractionResult.CONSUME;
         }
 
-        BlockPos start = BlockPos.of(tag.getLong(ANCHOR));
+        BlockPos start = BlockPos.of(tag.getLongOr(ANCHOR, 0L));
         if (start.equals(pos)) {
             letGo(stack);
             tell(player, "let_go");
@@ -133,7 +133,7 @@ public class ChainItem extends Item {
 
     private static void tell(Player player, String message) {
         if (player != null) {
-            player.displayClientMessage(Component.translatable("message." + DungeonBlocks.MOD_ID + ".chain." + message), true);
+            player.sendOverlayMessage(Component.translatable("message." + DungeonBlocks.MOD_ID + ".chain." + message));
         }
     }
 

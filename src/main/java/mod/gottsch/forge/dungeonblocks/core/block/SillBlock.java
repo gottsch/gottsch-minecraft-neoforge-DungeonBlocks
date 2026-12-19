@@ -59,7 +59,7 @@ public class SillBlock extends WaterloggedNonCubeFacingBlock {
 	 * of a block in front of the slope, and leave a hole to see through above it.
 	 */
 	@Override
-	public VoxelShape getOcclusionShape(BlockState state, BlockGetter getter, BlockPos pos) {
+	public VoxelShape getOcclusionShape(BlockState state) {
 		Direction direction = state.getValue(FACING);
 
 		switch (direction) {

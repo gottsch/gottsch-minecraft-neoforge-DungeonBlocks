@@ -19,6 +19,9 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import mod.gottsch.forge.dungeonblocks.core.state.properties.DoorSegment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -45,7 +48,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -80,7 +83,7 @@ import javax.annotation.Nullable;
  */
 public class TallDoorBlock extends Block {
 
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     public static final EnumProperty<DoorHingeSide> HINGE = BlockStateProperties.DOOR_HINGE;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
@@ -150,7 +153,7 @@ public class TallDoorBlock extends Block {
      * 2-tall door's halves in sync now walks the whole column one link at a time.
      */
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (direction.getAxis() == Direction.Axis.Y) {
             DoorSegment segment = state.getValue(SEGMENT);
             boolean linksUp = direction == Direction.UP && segment != DoorSegment.TOP;
@@ -170,12 +173,12 @@ public class TallDoorBlock extends Block {
         if (state.getValue(SEGMENT) == DoorSegment.BOTTOM && direction == Direction.DOWN && !state.canSurvive(level, pos)) {
             return Blocks.AIR.defaultBlockState();
         }
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && (player.isCreative() || !player.hasCorrectToolForDrops(state))) {
+        if (!level.isClientSide() && (player.isCreative() || !player.hasCorrectToolForDrops(state))) {
             preventDropFromRestOfStack(level, pos, state, player);
         }
         return super.playerWillDestroy(level, pos, state, player);
@@ -234,7 +237,7 @@ public class TallDoorBlock extends Block {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos basePos = context.getClickedPos();
         Level level = context.getLevel();
-        if (basePos.getY() + this.height - 1 > level.getMaxBuildHeight() - 1) {
+        if (basePos.getY() + this.height - 1 > level.getMaxY()) {
             return null;
         }
         for (int i = 1; i < this.height; i++) {
@@ -309,7 +312,7 @@ public class TallDoorBlock extends Block {
         level.setBlock(pos, newState, 10);
         playSound(player, level, pos, newState.getValue(OPEN));
         level.gameEvent(player, isOpen(newState) ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     public boolean isOpen(BlockState state) {
@@ -340,7 +343,7 @@ public class TallDoorBlock extends Block {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
         boolean powered = level.hasNeighborSignal(pos);
         if (!this.defaultBlockState().is(neighborBlock) && powered != state.getValue(POWERED)) {
             if (powered != state.getValue(OPEN)) {

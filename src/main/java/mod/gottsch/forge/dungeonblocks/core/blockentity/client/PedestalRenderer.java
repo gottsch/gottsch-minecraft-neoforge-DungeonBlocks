@@ -23,10 +23,17 @@ import net.minecraft.world.phys.AABB;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.PedestalBlockEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -38,7 +45,7 @@ import net.minecraft.world.item.ItemStack;
  * a function of the clock alone, so nothing ticks, and each pedestal starts at its own point in
  * the turn so a row of them does not move in step.
  */
-public class PedestalRenderer implements BlockEntityRenderer<PedestalBlockEntity> {
+public class PedestalRenderer implements BlockEntityRenderer<PedestalBlockEntity, PedestalRenderer.State> {
 
 	@Override
 	public AABB getRenderBoundingBox(PedestalBlockEntity blockEntity) {
@@ -49,29 +56,50 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalBlockEntity
     private static final float HOVER = 17.5F / 16F;
     private static final float BOB = 0.04F;
 
-    private final ItemRenderer itemRenderer;
+    private final ItemModelResolver items;
 
     public PedestalRenderer(BlockEntityRendererProvider.Context context) {
-        this.itemRenderer = context.getItemRenderer();
+        this.items = context.itemModelResolver();
+    }
+
+    /** The item, its bob and spin, and the light above the pedestal. */
+    public static class State extends BlockEntityRenderState {
+        final ItemStackRenderState item = new ItemStackRenderState();
+        float time;
+        int above;
     }
 
     @Override
-    public void render(PedestalBlockEntity pedestal, float partialTick, PoseStack pose, MultiBufferSource buffers,
-                       int light, int overlay) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(PedestalBlockEntity pedestal, State state, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(pedestal, state, partialTick, camera, breakProgress);
         ItemStack stack = pedestal.getItem();
         if (stack.isEmpty() || pedestal.getLevel() == null) {
+            state.item.clear();
             return;
         }
         long seed = pedestal.getBlockPos().asLong();
-        float time = pedestal.getLevel().getGameTime() + partialTick + (seed & 0xFF);
-        pose.pushPose();
-        pose.translate(0.5F, HOVER + Mth.sin(time * 0.05F) * BOB, 0.5F);
-        pose.mulPose(Axis.YP.rotationDegrees(time * SPIN));
-        pose.scale(1.4F, 1.4F, 1.4F);
+        state.time = pedestal.getLevel().getGameTime() + partialTick + (seed & 0xFF);
         // lit by the air above the pedestal, where it floats, not by the pedestal's own cell
-        int above = LevelRenderer.getLightColor(pedestal.getLevel(), pedestal.getBlockPos().above());
-        itemRenderer.renderStatic(stack, ItemDisplayContext.GROUND, above, overlay, pose, buffers,
-                pedestal.getLevel(), (int) seed);
+        state.above = LevelRenderer.getLightCoords(pedestal.getLevel(), pedestal.getBlockPos().above());
+        this.items.updateForTopItem(state.item, stack, ItemDisplayContext.GROUND, pedestal.getLevel(), null, (int) seed);
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.item.isEmpty()) {
+            return;
+        }
+        pose.pushPose();
+        pose.translate(0.5F, HOVER + Mth.sin(state.time * 0.05F) * BOB, 0.5F);
+        pose.mulPose(Axis.YP.rotationDegrees(state.time * SPIN));
+        pose.scale(1.4F, 1.4F, 1.4F);
+        state.item.submit(pose, collector, state.above, OverlayTexture.NO_OVERLAY, 0);
         pose.popPose();
     }
 }

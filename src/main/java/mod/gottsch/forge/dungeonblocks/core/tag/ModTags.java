@@ -1,7 +1,7 @@
 package mod.gottsch.forge.dungeonblocks.core.tag;
 
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -16,7 +16,7 @@ public class ModTags {
 
 
         public static TagKey<Block> mod(String domain, String path) {
-            return BlockTags.create(ResourceLocation.fromNamespaceAndPath(domain, path));
+            return BlockTags.create(Identifier.fromNamespaceAndPath(domain, path));
         }
     }
 }

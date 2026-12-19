@@ -19,6 +19,9 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import mod.gottsch.forge.dungeonblocks.core.entity.SeatEntity;
 import mod.gottsch.forge.dungeonblocks.core.state.properties.BenchPart;
 import net.minecraft.core.BlockPos;
@@ -128,24 +131,23 @@ public class StoneBenchBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     /** This block's part of a run, from the benches of the same stone and axis either side of it. */
-    private BenchPart part(LevelAccessor level, BlockPos pos, Direction.Axis axis) {
+    private BenchPart part(BlockGetter level, BlockPos pos, Direction.Axis axis) {
         return BenchPart.of(joins(level, pos.relative(Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE)), axis),
                 joins(level, pos.relative(Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE)), axis));
     }
 
-    private boolean joins(LevelAccessor level, BlockPos pos, Direction.Axis axis) {
+    private boolean joins(BlockGetter level, BlockPos pos, Direction.Axis axis) {
         BlockState state = level.getBlockState(pos);
         return state.is(this) && state.getValue(AXIS) == axis;
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighbourPos) {
-        Waterlogging.tickWater(state, level, pos);
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
+        Waterlogging.tickWater(state, level, ticks, pos);
         if (direction.getAxis() == state.getValue(AXIS)) {
             state = state.setValue(PART, part(level, pos, state.getValue(AXIS)));
         }
-        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbour, random);
     }
 
     /** An empty main hand sits down on this block of the bench, if no one is sitting there. */
@@ -156,7 +158,7 @@ public class StoneBenchBlock extends Block implements SimpleWaterloggedBlock {
                 || player.isPassenger()) {
             return InteractionResult.PASS;
         }
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         return SeatEntity.sit(level, pos, player) ? InteractionResult.CONSUME : InteractionResult.PASS;

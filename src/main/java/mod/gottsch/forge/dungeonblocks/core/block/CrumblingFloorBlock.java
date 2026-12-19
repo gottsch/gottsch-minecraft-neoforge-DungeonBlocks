@@ -19,6 +19,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -70,18 +72,18 @@ public class CrumblingFloorBlock extends Block {
 
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-        if (!level.isClientSide && entity instanceof LivingEntity && !state.getValue(SHAKING)) {
+        if (!level.isClientSide() && entity instanceof LivingEntity && !state.getValue(SHAKING)) {
             setOff(level, pos, state);
         }
         super.stepOn(level, pos, state, entity);
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean moving) {
-        if (!level.isClientSide && !state.getValue(SHAKING) && level.hasNeighborSignal(pos)) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean moving) {
+        if (!level.isClientSide() && !state.getValue(SHAKING) && level.hasNeighborSignal(pos)) {
             setOff(level, pos, state);
         }
-        super.neighborChanged(state, level, pos, block, fromPos, moving);
+        super.neighborChanged(state, level, pos, block, orientation, moving);
     }
 
     /**
@@ -103,7 +105,7 @@ public class CrumblingFloorBlock extends Block {
         level.setBlock(pos, state.setValue(SHAKING, true), Block.UPDATE_CLIENTS);
         level.scheduleTick(pos, state.getBlock(), CRUMBLE_DELAY);
         level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.7F,
-                0.5F + level.random.nextFloat() * 0.2F);
+                0.5F + level.getRandom().nextFloat() * 0.2F);
         level.gameEvent(null, GameEvent.BLOCK_CHANGE, pos);
         for (Direction direction : Direction.values()) {
             BlockPos next = pos.relative(direction);

@@ -17,6 +17,11 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity;
 
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import mod.gottsch.forge.dungeonblocks.core.item.ModItems;
 import mod.gottsch.forge.dungeonblocks.core.item.ScrollItem;
 import net.minecraft.core.particles.ParticleTypes;
@@ -98,7 +103,7 @@ public class ScrollEntity extends Entity {
 
 	/** Other props lie on it; so can anything else, but it is only a roll of paper. */
 	@Override
-	public boolean canBeCollidedWith() {
+	public boolean canBeCollidedWith(@Nullable Entity other) {
 		return true;
 	}
 
@@ -117,7 +122,7 @@ public class ScrollEntity extends Entity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (this.level().isClientSide) {
+		if (this.level().isClientSide()) {
 			this.animate();
 			return;
 		}
@@ -148,7 +153,7 @@ public class ScrollEntity extends Entity {
 	}
 
 	@Override
-	public InteractionResult interact(Player player, InteractionHand hand) {
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
 		ItemStack held = player.getItemInHand(hand);
 		if (held.getItem() instanceof ScrollItem scroll && !this.isOpen()) {
 			// laid on top, turned a little, as a pile of scrolls lies
@@ -158,24 +163,24 @@ public class ScrollEntity extends Entity {
 		if (!this.isOpen() && this.isCovered()) {
 			return InteractionResult.PASS;
 		}
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			this.setOpen(!this.isOpen());
 			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BOOK_PAGE_TURN,
 					SoundSource.BLOCKS, 1.0F, this.isOpen() ? 1.2F : 0.9F);
 			this.gameEvent(GameEvent.BLOCK_CHANGE, player);
 		}
-		return InteractionResult.sidedSuccess(this.level().isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	/** Any hit picks it up: it drops as its item, except to a player in creative. */
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (this.isInvulnerableTo(source) || this.isRemoved() || this.level().isClientSide) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (this.isInvulnerableToBase(source) || this.isRemoved()) {
 			return false;
 		}
 		boolean creative = source.getEntity() instanceof Player player && player.getAbilities().instabuild;
 		if (!creative) {
-			this.spawnAtLocation(this.getPickResult());
+			this.spawnAtLocation(level, this.getPickResult());
 		}
 		this.playSound(SoundEvents.BOOK_PUT, 1.0F, 1.3F);
 		this.gameEvent(GameEvent.ENTITY_DIE, source.getEntity());
@@ -189,14 +194,14 @@ public class ScrollEntity extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.setVariant(ScrollVariant.byId(compound.getString("Variant")));
-		this.setOpen(compound.getBoolean("Open"));
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setVariant(ScrollVariant.byId(input.getStringOr("Variant", "")));
+		this.setOpen(input.getBooleanOr("Open", false));
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		compound.putString("Variant", this.getVariant().id());
-		compound.putBoolean("Open", this.isOpen());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putString("Variant", this.getVariant().id());
+		output.putBoolean("Open", this.isOpen());
 	}
 }

@@ -1,11 +1,5 @@
 package mod.gottsch.forge.dungeonblocks.core.setup;
 
-import mod.gottsch.forge.dungeonblocks.core.item.PotItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.client.LargeChandelierRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import mod.gottsch.forge.dungeonblocks.core.entity.client.SkeletonRemainsRenderer;
@@ -41,23 +35,35 @@ import mod.gottsch.forge.dungeonblocks.core.entity.client.TomeModel;
 import mod.gottsch.forge.dungeonblocks.core.entity.client.TomeRenderer;
 import mod.gottsch.forge.dungeonblocks.core.block.ChainSize;
 import mod.gottsch.forge.dungeonblocks.core.state.properties.ChainFixture;
-import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
+import mod.gottsch.forge.dungeonblocks.core.blockentity.client.StandaloneModels;
+import mod.gottsch.forge.dungeonblocks.core.particle.BlackSporeParticle;
+import mod.gottsch.forge.dungeonblocks.core.particle.ModParticles;
+import mod.gottsch.forge.dungeonblocks.core.particle.PotDustParticle;
+import mod.gottsch.forge.dungeonblocks.core.particle.SoulMistParticle;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.ArrayList;
-import java.util.List;
+import net.minecraft.util.ARGB;
 
-@EventBusSubscriber(modid = DungeonBlocks.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+import java.util.List;
+import java.util.Set;
+
+@EventBusSubscriber(modid = DungeonBlocks.MOD_ID, value = Dist.CLIENT)
 public class ClientSetup {
 
     /**
@@ -122,29 +128,32 @@ public class ClientSetup {
                     PotVariant.entityTexture("cinerary_urn"), 0.75F, 0.5F));
 
     /**
-     * Register the {@link IBlockColor} handlers.
-     *
-     * @param event The event
+     * The block tints: the sewers' water takes the biome's water colour, and the bubbling cauldron's
+     * brew (tint 0) takes its colour from the blockstate.
      */
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
-    public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
-        event.register(
-                (state, reader, pos, color) -> {
-                    return (reader != null && pos != null) ? BiomeColors.getAverageWaterColor(reader, pos)  : 0;
-                },
+    public static void registerBlockColors(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(List.of(BlockTintSources.water()),
                 ModBlocks.WEATHERED_COPPER_SEWER.get(),
                 ModBlocks.TERRACOTTA_SEWER.get());
-        // the bubbling cauldron's brew (tint 0) takes its colour from the blockstate
-        event.register(
-                (state, reader, pos, tint) -> tint == 0 ? state.getValue(BubblingCauldronBlock.COLOR).getColor() : -1,
+        event.register(List.of(new BlockTintSource() {
+                    @Override
+                    public int color(BlockState state) {
+                        // 26.1 tints are ARGB: an alpha of 0 would draw the brew invisible
+                        return ARGB.opaque(state.getValue(BubblingCauldronBlock.COLOR).getColor());
+                    }
+
+                    @Override
+                    public Set<Property<?>> relevantProperties() {
+                        return Set.of(BubblingCauldronBlock.COLOR);
+                    }
+                }),
                 ModBlocks.BUBBLING_CAULDRON.get());
     }
 
     // No item colour handler for the bubbling cauldron: its item is a flat sprite with the green
     // brew painted in (tools/gen_bubbling_cauldron_item.py), and a tint on layer0 would dye it all.
 
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         for (DungeonBannerModel.Shape shape : DungeonBannerModel.Shape.values()) {
@@ -169,7 +178,6 @@ public class ClientSetup {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         // PotRenderer is shape-agnostic: each variant supplies its model, texture and tumble pivot.
@@ -195,24 +203,24 @@ public class ClientSetup {
     }
 
     /**
-     * Models the renderers look up by their own location, which have to be registered to be baked
-     * under it: the sarcophagus and coffin lid-only models, which no blockstate references and
-     * SarcophagusRenderer always draws, and the chain fixtures' models, which SwingingChainRenderer
-     * draws in a chain's bottom link. The fixture blocks' blockstates use those models too, but a
-     * blockstate bakes its models under the block's own locations, not these.
+     * Models the renderers draw themselves, which have to be registered to be baked under their own
+     * location: the sarcophagus and coffin lid-only models, which no blockstate references and
+     * SarcophagusRenderer always draws, the saw blade, the tomb door slab, the skeleton's shackles,
+     * the large chandeliers' parts, the chain fixtures' models, which SwingingChainRenderer draws in a
+     * chain's bottom link, and each chain size's link. The fixture blocks' blockstates use those models
+     * too, but a blockstate bakes its models under the block's own locations, not these.
      */
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
-    public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
-        event.register(TombDoorRenderer.SLAB);
-        event.register(SawTrapRenderer.BLADE);
-        event.register(SkeletonRemainsRenderer.SHACKLES);
+    public static void registerStandaloneModels(ModelEvent.RegisterStandalone event) {
+        StandaloneModels.register(event, TombDoorRenderer.SLAB);
+        StandaloneModels.register(event, SawTrapRenderer.BLADE);
+        StandaloneModels.register(event, SkeletonRemainsRenderer.SHACKLES);
         // the large chandelier's nine parts, unlit and lit, per chandelier
         for (DeferredHolder<Block, Block> block : List.of(ModBlocks.LARGE_CHANDELIER, ModBlocks.LARGE_BONE_CHANDELIER)) {
             for (boolean lit : new boolean[] {false, true}) {
                 for (int x = 0; x < 3; x++) {
                     for (int z = 0; z < 3; z++) {
-                        event.register(LargeChandelierRenderer.partModel(block.getId(), lit, x, z));
+                        StandaloneModels.register(event, LargeChandelierRenderer.partModel(block.getId(), lit, x, z));
                     }
                 }
             }
@@ -221,38 +229,36 @@ public class ClientSetup {
         tombs.addAll(ModBlocks.COFFINS);
         for (DeferredHolder<Block, Block> block : tombs) {
             for (BedPart part : BedPart.values()) {
-                event.register(SarcophagusRenderer.lidModel(block.getId(), part));
+                StandaloneModels.register(event, SarcophagusRenderer.lidModel(block.getId(), part));
             }
         }
         for (ChainFixture fixture : ChainFixture.values()) {
             for (boolean lit : new boolean[] {false, true}) {
                 String model = fixture.model(lit);
                 if (model != null) {
-                    event.register(ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/" + model)));
+                    StandaloneModels.register(event, SwingingChainRenderer.fixtureModel(model));
                 }
             }
         }
         // each chain size's link, which ChainRenderer draws along every chain
         for (ChainSize size : ChainSize.values()) {
-            event.register(ModelResourceLocation.standalone(size.getLinkModel()));
+            StandaloneModels.register(event, size.getLinkModel());
         }
     }
 
     /**
-     * The pot items render as 3D geometry rather than a flat sprite (see {@link PotItemRenderer}).
-     * Forge 1.20.1 did this in Item#initializeClient; NeoForge 21.1 registers it here.
+     * The pot items render as 3D geometry rather than a flat sprite (see {@link PotItemRenderer}):
+     * their item definitions name this renderer.
      */
     @SubscribeEvent
-    public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        Item[] pots = Registration.ITEMS.getEntries().stream()
-                .map(DeferredHolder::get)
-                .filter(item -> item instanceof PotItem)
-                .toArray(Item[]::new);
-        event.registerItem(new IClientItemExtensions() {
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return PotItemRenderer.getInstance();
-            }
-        }, pots);
+    public static void registerSpecialRenderers(RegisterSpecialModelRendererEvent event) {
+        event.register(Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "pot"), PotItemRenderer.Unbaked.MAP_CODEC);
+    }
+
+    @SubscribeEvent
+    public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(ModParticles.BLACK_SPORE_PARTICLE.get(), BlackSporeParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.POT_DUST_PARTICLE.get(), PotDustParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.SOUL_MIST_PARTICLE.get(), SoulMistParticle.Provider::new);
     }
 }

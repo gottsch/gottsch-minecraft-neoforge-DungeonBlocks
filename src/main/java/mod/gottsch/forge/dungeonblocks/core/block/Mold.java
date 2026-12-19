@@ -30,7 +30,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.GlowLichenBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.Random;
 
@@ -48,7 +47,6 @@ public class Mold extends GlowLichenBlock {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void animateTick(BlockState state, Level world, BlockPos pos, RandomSource random) {
 
         if (random.nextDouble() < 0.9) {
@@ -70,7 +68,7 @@ public class Mold extends GlowLichenBlock {
         SimpleParticleType particle = ModParticles.BLACK_SPORE_PARTICLE.get();
 
         try {
-            world.addParticle(particle, false, xPos, yPos, zPos, velocityX, velocityY, velocityZ);
+            world.addParticle(particle, xPos, yPos, zPos, velocityX, velocityY, velocityZ);
         }
         catch(Exception e) {
             DungeonBlocks.LOGGER.error("error with particle:", e);

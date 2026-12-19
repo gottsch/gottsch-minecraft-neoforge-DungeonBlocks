@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "x": {
-      "item": "minecraft:iron_ingot"
-    }
+    "x": "minecraft:iron_ingot"
   },
   "pattern": [
     " x ",
@@ -12,7 +10,6 @@
     " x "
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:wall_ring"
   }
 }
