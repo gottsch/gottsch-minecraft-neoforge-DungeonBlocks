@@ -19,6 +19,10 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import mod.gottsch.forge.dungeonblocks.core.item.ModItems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -145,7 +149,7 @@ public class SkeletonRemainsEntity extends Entity {
     public void tick() {
         super.tick();
         boolean still = this.getDeltaMovement().lengthSqr() == 0;
-        if (this.level().isClientSide || (still && (this.onGround() || this.isNoGravity()))) {
+        if (this.level().isClientSide() || (still && (this.onGround() || this.isNoGravity()))) {
             return;
         }
         if (!this.onGround() && !this.isNoGravity()) {
@@ -158,15 +162,15 @@ public class SkeletonRemainsEntity extends Entity {
 
     /** A bone in hand cycles the resting postures. A hanging one stays hanging. */
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (!player.getItemInHand(hand).is(Items.BONE) || this.getPosture() == Posture.HANGING) {
             return InteractionResult.PASS;
         }
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.setPosture(this.getPosture().next());
             this.playSound(SoundEvents.SKELETON_STEP, 1.0F, 0.8F);
         }
-        return InteractionResult.sidedSuccess(this.level().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -176,12 +180,12 @@ public class SkeletonRemainsEntity extends Entity {
 
     /** Punched, it drops as an item (none in creative). */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (this.isInvulnerableTo(source) || this.isRemoved() || this.level().isClientSide) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (this.isInvulnerableToBase(source) || this.isRemoved()) {
             return false;
         }
         if (!(source.getEntity() instanceof Player player && player.getAbilities().instabuild)) {
-            this.spawnAtLocation(this.getPickResult());
+            this.spawnAtLocation(level, this.getPickResult());
         }
         this.playSound(SoundEvents.SKELETON_HURT, 0.6F, 0.7F);
         this.gameEvent(GameEvent.ENTITY_DIE, source.getEntity());
@@ -196,9 +200,9 @@ public class SkeletonRemainsEntity extends Entity {
 
     /**
      * The whole body, not just the small box it rests on, so it is not culled while part shows: a
-     * lying one reaches about 1.25 blocks out, a hanging one 2.5 blocks up to its shackles.
+     * lying one reaches about 1.25 blocks out, a hanging one 2.5 blocks up to its shackles. 26.1 asks the renderer
+     * for this box, so SkeletonRemainsRenderer reads it from here.
      */
-    @Override
     public AABB getBoundingBoxForCulling() {
         return this.getBoundingBox().inflate(1.25D, 0.0D, 1.25D).expandTowards(0.0D, HANGING_REACH, 0.0D);
     }
@@ -211,12 +215,12 @@ public class SkeletonRemainsEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setPosture(Posture.byId(tag.getByte("Posture")));
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.setPosture(Posture.byId(input.getByteOr("Posture", (byte) 0)));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putByte("Posture", (byte) this.getPosture().ordinal());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putByte("Posture", (byte) this.getPosture().ordinal());
     }
 }

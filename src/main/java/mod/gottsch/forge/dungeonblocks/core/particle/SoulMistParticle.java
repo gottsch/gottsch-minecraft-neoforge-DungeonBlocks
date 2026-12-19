@@ -3,13 +3,11 @@ package mod.gottsch.forge.dungeonblocks.core.particle;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.util.RandomSource;
 
 /**
  * A wisp of pale soul-fire mist, given off by the soul vent: it rises slowly, wanders, swells and
@@ -25,14 +23,14 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * @author Mark Gottschling on 11/03/2026
  */
-public class SoulMistParticle extends TextureSheetParticle {
+public class SoulMistParticle extends SingleQuadParticle {
     private static final float MAX_ALPHA = 0.35F;
     private static final float GROWTH = 1.012F;
     private static final double WANDER = 0.0015D;
 
     protected SoulMistParticle(ClientLevel level, SpriteSet sprites, double x, double y, double z,
                                double xd, double yd, double zd) {
-        super(level, x, y, z);
+        super(level, x, y, z, sprites.first());
         this.xd = xd;
         this.yd = yd;
         this.zd = zd;
@@ -49,12 +47,12 @@ public class SoulMistParticle extends TextureSheetParticle {
 
         this.quadSize = 0.12F + this.random.nextFloat() * 0.12F;
         this.lifetime = 60 + this.random.nextInt(50);
-        this.pickSprite(sprites);
+        this.setSprite(sprites.get(this.random));
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
     @Override
@@ -71,12 +69,11 @@ public class SoulMistParticle extends TextureSheetParticle {
 
     /** Full block light, the sky light where it is. */
     @Override
-    protected int getLightColor(float partialTick) {
-        int sky = super.getLightColor(partialTick) >> 16 & 0xFF;
+    protected int getLightCoords(float partialTick) {
+        int sky = super.getLightCoords(partialTick) >> 16 & 0xFF;
         return 0xF0 | sky << 16;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet sprites;
 
@@ -86,7 +83,7 @@ public class SoulMistParticle extends TextureSheetParticle {
 
         @Override
         public Particle createParticle(SimpleParticleType particleType, ClientLevel level,
-                                       double x, double y, double z, double xd, double yd, double zd) {
+                                       double x, double y, double z, double xd, double yd, double zd, RandomSource random) {
             return new SoulMistParticle(level, this.sprites, x, y, z, xd, yd, zd);
         }
     }

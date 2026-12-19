@@ -24,10 +24,17 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import mod.gottsch.forge.dungeonblocks.core.block.WeaponRackBlock;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.WeaponRackBlockEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -42,7 +49,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * turned within the rack's plane so the sprite's diagonal stands upright, then turned with the
  * rack the way the blockstate turns the north-facing frame.
  */
-public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEntity> {
+public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEntity, WeaponRackRenderer.State> {
 
 	@Override
 	public AABB getRenderBoundingBox(WeaponRackBlockEntity blockEntity) {
@@ -68,38 +75,68 @@ public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEn
      */
     private static final Hang AXE = new Hang(-45F, 0.85F, 10F / 16F, 0.7F * 0.85F / 16F);
 
-    private final ItemRenderer itemRenderer;
+    private final ItemModelResolver items;
 
     public WeaponRackRenderer(BlockEntityRendererProvider.Context context) {
-        this.itemRenderer = context.getItemRenderer();
+        this.items = context.itemModelResolver();
+    }
+
+    /** Each slot's weapon and how it hangs, and which way the rack faces. */
+    public static class State extends BlockEntityRenderState {
+        final ItemStackRenderState[] weapons = new ItemStackRenderState[WeaponRackBlock.SLOTS];
+        final Hang[] hangs = new Hang[WeaponRackBlock.SLOTS];
+        Direction facing = Direction.NORTH;
+
+        State() {
+            for (int slot = 0; slot < weapons.length; slot++) {
+                weapons[slot] = new ItemStackRenderState();
+            }
+        }
     }
 
     @Override
-    public void render(WeaponRackBlockEntity rack, float partialTick, PoseStack pose, MultiBufferSource buffers,
-                       int light, int overlay) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(WeaponRackBlockEntity rack, State out, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(rack, out, partialTick, camera, breakProgress);
         BlockState state = rack.getBlockState();
-        if (!(state.getBlock() instanceof WeaponRackBlock)) {
-            return;
+        boolean rackBlock = state.getBlock() instanceof WeaponRackBlock;
+        if (rackBlock) {
+            out.facing = state.getValue(WeaponRackBlock.FACING);
         }
-        Direction facing = state.getValue(WeaponRackBlock.FACING);
         int seed = (int) rack.getBlockPos().asLong();
         for (int slot = 0; slot < WeaponRackBlock.SLOTS; slot++) {
             ItemStack stack = rack.getItem(slot);
-            if (stack.isEmpty()) {
+            if (!rackBlock || stack.isEmpty()) {
+                out.weapons[slot].clear();
                 continue;
             }
-            Hang hang = WeaponRackBlock.isAxe(stack) ? AXE : SWORD;
+            out.hangs[slot] = WeaponRackBlock.isAxe(stack) ? AXE : SWORD;
+            this.items.updateForTopItem(out.weapons[slot], stack, ItemDisplayContext.FIXED, rack.getLevel(), null, seed + slot);
+        }
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        for (int slot = 0; slot < WeaponRackBlock.SLOTS; slot++) {
+            if (state.weapons[slot].isEmpty()) {
+                continue;
+            }
+            Hang hang = state.hangs[slot];
             pose.pushPose();
             // turn about the block's centre the way the blockstate turns the north-facing frame
             // (y = yaw + 180, applied as a negative rotation, as vanilla's BlockModelRotation does)
             pose.translate(0.5F, 0F, 0.5F);
-            pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180F) % 360F)));
+            pose.mulPose(Axis.YP.rotationDegrees(-((state.facing.toYRot() + 180F) % 360F)));
             pose.translate(-0.5F, 0F, -0.5F);
             pose.translate(WeaponRackBlock.SLOT_X[slot] + hang.shift(), hang.y(), SLOT_Z[slot]);
             pose.mulPose(Axis.ZP.rotationDegrees(hang.angle()));
             pose.scale(hang.scale(), hang.scale(), hang.scale());
-            itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, light, overlay, pose, buffers,
-                    rack.getLevel(), seed + slot);
+            state.weapons[slot].submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
         }
     }

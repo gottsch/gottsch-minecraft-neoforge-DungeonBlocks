@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "minecraft:iron_bars"
-    },
-    "c": {
-      "item": "minecraft:coal"
-    }
+    "b": "minecraft:iron_bars",
+    "c": "minecraft:coal"
   },
   "pattern": [
     "bbb",

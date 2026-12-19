@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "dungeonblocks:hewn_tufa"
-  },
+  "ingredient": "dungeonblocks:hewn_tufa",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:left_large_tufa_brick"
   }
 }

@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "dungeonblocks:smooth_red_sandstone_barred_window_block"
-    }
+    "dungeonblocks:smooth_red_sandstone_barred_window_block"
   ],
   "result": {
     "count": 2,

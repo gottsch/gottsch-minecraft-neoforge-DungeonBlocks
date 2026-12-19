@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "minecraft:chiseled_deepslate"
-    },
-    "s": {
-      "item": "minecraft:polished_deepslate"
-    }
+    "c": "minecraft:chiseled_deepslate",
+    "s": "minecraft:polished_deepslate"
   },
   "pattern": [
     "c",
@@ -15,7 +11,6 @@
     "s"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:deepslate_gargoyle_statue"
   }
 }

@@ -31,7 +31,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -60,7 +60,7 @@ public class CandleClusterBlock extends CandlePropBlock {
     private static final int[][] CANDLES = {{4, 10, 4, 12, 2}, {11, 11, 4, 8, 2}, {8, 5, 4, 5, 1}, {12, 4, 2, 3, 1}};
     public static final ToIntFunction<BlockState> LIGHT_EMISSION = state -> state.getValue(LIT) ? 13 : 0;
 
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
     private static final Map<Direction, List<Vec3>> FLAMES = new EnumMap<>(Direction.class);

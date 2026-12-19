@@ -67,11 +67,11 @@ public final class CopperFamily {
             Function<WeatherState, Properties> waxedProps, Function<Properties, Block> waxed) {
         CopperFamily family = new CopperFamily(stem);
         for (WeatherState age : WeatherState.values()) {
-            family.weathering.put(age, Registration.BLOCKS.register(id(age, stem),
+            family.weathering.put(age, Registration.block(id(age, stem),
                     () -> weathering.apply(age, props.apply(age))));
         }
         for (WeatherState age : WeatherState.values()) {
-            family.waxed.put(age, Registration.BLOCKS.register("waxed_" + id(age, stem),
+            family.waxed.put(age, Registration.block("waxed_" + id(age, stem),
                     () -> waxed.apply(waxedProps.apply(age))));
         }
         ALL.add(family);
@@ -98,7 +98,7 @@ public final class CopperFamily {
 
     /** A copy of the weathering block's properties at this age, for a family that borrows them. */
     public Properties props(WeatherState age) {
-        return Properties.ofFullCopy(get(age).get());
+        return Registration.copy(get(age).get());
     }
 
     /** All 8 blocks with their age, the 4 weathering ones first, as registered. */

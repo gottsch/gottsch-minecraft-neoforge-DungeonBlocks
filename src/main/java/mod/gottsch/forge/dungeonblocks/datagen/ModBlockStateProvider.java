@@ -10,7 +10,7 @@ import mod.gottsch.neo.gottschcore.block.IBasedBlock;
 import mod.gottsch.neo.gottschcore.block.IFacingBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.WeatheringCopper.WeatherState;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,9 +21,8 @@ import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.neoforged.neoforge.client.model.generators.*;
-import net.neoforged.neoforge.client.model.generators.loaders.ObjModelBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import mod.gottsch.forge.dungeonblocks.datagen.model.*;
+import mod.gottsch.forge.dungeonblocks.core.block.ShelfBlock;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -41,8 +40,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
     private static EnumProperty<Direction> BASE = IBasedBlock.BASE;
     private static final int DEFAULT_ANGLE_OFFSET = 180;
 
-    public ModBlockStateProvider(PackOutput output, ExistingFileHelper exFileHelper) {
-        super(output, DungeonBlocks.MOD_ID, exFileHelper);
+    public ModBlockStateProvider(PackOutput output) {
+        super(output, DungeonBlocks.MOD_ID);
     }
 
     @Override
@@ -167,13 +166,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // plain boards, dark oak's panels); mangrove and crimson have their own middle, and a top and
         // bottom with the handle moved wholly onto the bottom segment (tools/gen_tall_door_middle_textures.py)
         ModBlocks.DUNGEON_DOORS.forEach(door -> {
-            ResourceLocation bottom = mcLoc("block/" + door.wood() + "_door_bottom");
-            ResourceLocation top = mcLoc("block/" + door.wood() + "_door_top");
+            Identifier bottom = mcLoc("block/" + door.wood() + "_door_bottom");
+            Identifier top = mcLoc("block/" + door.wood() + "_door_top");
             if (door.height() == 2) {
                 dungeonDoorBlock((DoorBlock) door.block().get(), bottom, top);
                 return;
             }
-            ResourceLocation middle = top;
+            Identifier middle = top;
             switch (door.wood()) {
                 case "dark_oak" -> {
                     top = middle = modLoc("block/dungeon_dark_oak_door_top");
@@ -215,8 +214,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
         sawTrap(ModBlocks.STONE_BRICK_SAW_TRAP, "stone_brick", mcLoc("block/stone_bricks"));
         patternSawTrap(ModBlocks.GRAVE_SLAB_SAW_TRAP, "grave_slab", "grave_slab_pavement");
         // ossuary cobblestone and its pieces, as vanilla's cobblestone family
-        ResourceLocation cobble = modLoc("block/ossuary_cobblestone");
-        ResourceLocation mossyCobble = modLoc("block/mossy_ossuary_cobblestone");
+        Identifier cobble = modLoc("block/ossuary_cobblestone");
+        Identifier mossyCobble = modLoc("block/mossy_ossuary_cobblestone");
         simpleBlock(ModBlocks.OSSUARY_COBBLESTONE.get());
         simpleBlock(ModBlocks.MOSSY_OSSUARY_COBBLESTONE.get());
         stairsBlock(ModBlocks.OSSUARY_COBBLESTONE_STAIRS.get(), cobble);
@@ -373,7 +372,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     private void swingingChainBlock(DeferredHolder<Block, Block> block) {
         BlockModelBuilder model = models()
                 .withExistingParent(block.getId().getPath(), mcLoc("block/block"))
-                .texture("particle", mcLoc("block/chain"));
+                .texture("particle", mcLoc("block/iron_chain"));
         getVariantBuilder(block.get())
                 .forAllStates(state -> ConfiguredModel.builder().modelFile(model).build());
     }
@@ -396,45 +395,45 @@ public class ModBlockStateProvider extends BlockStateProvider {
         simpleBlock(blockRegistryObject.get());
     }
 
-    private void simpleSingleTexture(DeferredHolder<Block, ? extends Block> block, ResourceLocation modelName, ResourceLocation texture) {
+    private void simpleSingleTexture(DeferredHolder<Block, ? extends Block> block, Identifier modelName, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modelName, "0", texture);
         simpleBlock((Block)block.get(), model);
     }
 
-    private void horizontalSingleTexture(DeferredHolder<Block, ? extends Block> block, ResourceLocation modelName, ResourceLocation texture) {
+    private void horizontalSingleTexture(DeferredHolder<Block, ? extends Block> block, Identifier modelName, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modelName, "0", texture);
         myHorizontalBlock((Block)block.get(), (ModelFile)model);
     }
 
-    private BlockModelBuilder barredWindow(String name, ResourceLocation texture) {
+    private BlockModelBuilder barredWindow(String name, Identifier texture) {
         return models().singleTexture(name, modLoc(ModelProvider.BLOCK_FOLDER + "/barred_window_block"), "0", texture);
     }
 
-    public void barredWindowBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void barredWindowBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         barredWindowBlock(block.getId().getPath(), block.get(), texture);
     }
 
-    public void barredWindowBlock(String name, Block block, ResourceLocation texture) {
+    public void barredWindowBlock(String name, Block block, Identifier texture) {
         ModelFile model = barredWindow(name, texture);
         myHorizontalBlock(block, model);
     }
 
-    public void barredWindowFacadeBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void barredWindowFacadeBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modLoc(ModelProvider.BLOCK_FOLDER + "/barred_window_facade_block"), "0", texture);
         myHorizontalBlock(block.get(), model);
     }
 
-    public void dungeonDoorBlock(DoorBlock block, ResourceLocation bottom, ResourceLocation top) {
+    public void dungeonDoorBlock(DoorBlock block, Identifier bottom, Identifier top) {
         String name = key(block).toString();
         dungeonDoorBlock(block, name, bottom, top);
     }
 
-    public void greekBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void greekBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         ModelFile model = models().cubeAll(block.getId().getPath(), texture);
         myHorizontalBlock(block.get(), model);
     }
 
-    public void arrowSlitBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void arrowSlitBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modLoc(ModelProvider.BLOCK_FOLDER + "/arrow_slit_block"), "0", texture);
         myHorizontalBlock(block.get(), model);
     }
@@ -452,7 +451,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
      * is the root. `textures` pairs each of the OBJ's material slots with a texture, in order; the
      * first also serves as the particle texture.
      */
-    private BlockModelBuilder objModel(String name, String obj, ResourceLocation... textures) {
+    private BlockModelBuilder objModel(String name, String obj, Identifier... textures) {
         String[] slots = switch (obj) {
             case "pyramid" -> new String[] {"facet", "base"};
             case "sill", "double_sill" -> new String[] {"stone"};
@@ -490,10 +489,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
      */
     private void furniture() {
         // sarcophagus: per-material children of the stone templates, one per part and lid frame
-        Map<DeferredHolder<Block, Block>, ResourceLocation[]> materials = Map.of(
-                ModBlocks.STONE_SARCOPHAGUS, new ResourceLocation[] {mcLoc("block/chiseled_stone_bricks"),
+        Map<DeferredHolder<Block, Block>, Identifier[]> materials = Map.of(
+                ModBlocks.STONE_SARCOPHAGUS, new Identifier[] {mcLoc("block/chiseled_stone_bricks"),
                         mcLoc("block/smooth_stone"), mcLoc("block/polished_andesite")},
-                ModBlocks.DEEPSLATE_SARCOPHAGUS, new ResourceLocation[] {mcLoc("block/chiseled_deepslate"),
+                ModBlocks.DEEPSLATE_SARCOPHAGUS, new Identifier[] {mcLoc("block/chiseled_deepslate"),
                         mcLoc("block/polished_deepslate"), mcLoc("block/deepslate_tiles")});
         materials.forEach((block, tex) -> {
             String name = block.getId().getPath();
@@ -513,8 +512,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
         // altar: per-material children of the templates (blockbench/altar_*.bbmodel), a model per
         // part, and the three side by side for the item
-        Map<DeferredHolder<Block, Block>, ResourceLocation[]> altars = Map.of(
-                ModBlocks.DEEPSLATE_ALTAR, new ResourceLocation[] {mcLoc("block/polished_deepslate"),
+        Map<DeferredHolder<Block, Block>, Identifier[]> altars = Map.of(
+                ModBlocks.DEEPSLATE_ALTAR, new Identifier[] {mcLoc("block/polished_deepslate"),
                         mcLoc("block/polished_deepslate"), mcLoc("block/chiseled_deepslate")});
         altars.forEach((block, tex) -> {
             String name = block.getId().getPath();
@@ -526,7 +525,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
         // offering bowl: a child of the templates per contents (blockbench/offering_bowl.bbmodel),
         // its metal or stone per material ("stone" is the template's key); cutout for the flames
-        Map<DeferredHolder<Block, Block>, ResourceLocation> bowls = Map.of(
+        Map<DeferredHolder<Block, Block>, Identifier> bowls = Map.of(
                 ModBlocks.COPPER_OFFERING_BOWL, mcLoc("block/oxidized_copper"));
         bowls.forEach((block, stone) -> {
             String name = block.getId().getPath();
@@ -600,7 +599,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         ModBlocks.COFFINS.forEach(block -> {
             String name = block.getId().getPath();
             String wood = name.substring(0, name.length() - "_coffin".length());
-            ResourceLocation[] tex = {mcLoc("block/" + wood + "_planks"), mcLoc("block/red_wool"), modLoc("block/dark_iron")};
+            Identifier[] tex = {mcLoc("block/" + wood + "_planks"), mcLoc("block/red_wool"), modLoc("block/dark_iron")};
             Map<BedPart, ModelFile> bodies = Map.of(
                     BedPart.HEAD, objModel(name + "_head_body", "coffin_head_body", tex),
                     BedPart.FOOT, objModel(name + "_foot_body", "coffin_foot_body", tex));
@@ -615,8 +614,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // catacomb niches: a child of the Blockbench template for each REMAINS, the stone's texture
         // read off the source block's id, as for the capstones
         ModBlocks.CATACOMB_NICHES.forEach((block, source) -> {
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(source.get());
-            ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "block/" + id.getPath());
+            Identifier id = BuiltInRegistries.BLOCK.getKey(source.get());
+            Identifier texture = Identifier.fromNamespaceAndPath(id.getNamespace(), "block/" + id.getPath());
             Map<CatacombNicheBlock.Remains, ModelFile> niches = new EnumMap<>(CatacombNicheBlock.Remains.class);
             for (CatacombNicheBlock.Remains remains : CatacombNicheBlock.Remains.values()) {
                 String suffix = "_" + remains.getSerializedName();
@@ -634,7 +633,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
             for (ShelfBlock.Contents contents : ShelfBlock.Contents.values()) {
                 String suffix = "_" + contents.getSerializedName();
                 for (DeferredHolder<Block, Block> brick : List.of(shelf.left(), shelf.right())) {
-                    ResourceLocation texture = modLoc("block/" + brick.getId().getPath());
+                    Identifier texture = modLoc("block/" + brick.getId().getPath());
                     String half = brick == shelf.left() ? "_left" : "_right";
                     shelves.put(suffix + half, models().withExistingParent(shelf.block().getId().getPath() + suffix + half,
                             modLoc("block/template_shelf" + suffix)).texture("brick", texture).texture("particle", texture));
@@ -708,8 +707,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // hidden doors: vanilla's door models in the wall's own texture, top and bottom alike, so a
         // shut one is two more blocks of wall
         ModBlocks.HIDDEN_DOORS.forEach((block, source) -> {
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(source.get());
-            ResourceLocation wall = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "block/" + id.getPath());
+            Identifier id = BuiltInRegistries.BLOCK.getKey(source.get());
+            Identifier wall = Identifier.fromNamespaceAndPath(id.getNamespace(), "block/" + id.getPath());
             doorBlock((DoorBlock) block.get(), wall, wall);
         });
         simpleBlock(ModBlocks.PEDESTAL.get(), models().getExistingFile(modLoc("block/pedestal")));
@@ -786,8 +785,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
         // gargoyles: the gargoyle mob's model baked in stone (tools/gen_obj_models.py), on smooth
         // stone plinths. Cutout: the wings' membranes are ragged, with holes through them.
-        ResourceLocation gargoyle = modLoc("block/gargoyle_statue");
-        ResourceLocation plinth = mcLoc("block/smooth_stone");
+        Identifier gargoyle = modLoc("block/gargoyle_statue");
+        Identifier plinth = mcLoc("block/smooth_stone");
         horizontalBlock(ModBlocks.PERCHED_GARGOYLE.get(),
                 objModel("perched_gargoyle", "gargoyle_perched", gargoyle, plinth).renderType("minecraft:cutout"));
         horizontalBlock(ModBlocks.GARGOYLE_BUST.get(),
@@ -797,8 +796,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 objModel("gargoyle_statue_upper", "gargoyle_statue_upper", gargoyle, plinth).renderType("minecraft:cutout"));
         objModel("gargoyle_statue_item", "gargoyle_statue_item", gargoyle, plinth).renderType("minecraft:cutout");
         // the same models in deepslate, on polished deepslate plinths
-        ResourceLocation deepslateGargoyle = modLoc("block/deepslate_gargoyle_statue");
-        ResourceLocation deepslatePlinth = mcLoc("block/polished_deepslate");
+        Identifier deepslateGargoyle = modLoc("block/deepslate_gargoyle_statue");
+        Identifier deepslatePlinth = mcLoc("block/polished_deepslate");
         horizontalBlock(ModBlocks.PERCHED_DEEPSLATE_GARGOYLE.get(),
                 objModel("perched_deepslate_gargoyle", "gargoyle_perched", deepslateGargoyle, deepslatePlinth).renderType("minecraft:cutout"));
         horizontalBlock(ModBlocks.DEEPSLATE_GARGOYLE_BUST.get(),
@@ -916,11 +915,11 @@ public class ModBlockStateProvider extends BlockStateProvider {
             int x = tile % span;
             int z = tile / span;
             int row = span - 1 - layer;
-            ResourceLocation ends = modLoc("block/" + name + "_" + tile);
-            ResourceLocation north = modLoc("block/" + name + "_" + (Math.floorMod(-x, span) + span * row));
-            ResourceLocation south = modLoc("block/" + name + "_" + (x + span * row));
-            ResourceLocation east = modLoc("block/" + name + "_" + (Math.floorMod(-z, span) + span * row));
-            ResourceLocation west = modLoc("block/" + name + "_" + (z + span * row));
+            Identifier ends = modLoc("block/" + name + "_" + tile);
+            Identifier north = modLoc("block/" + name + "_" + (Math.floorMod(-x, span) + span * row));
+            Identifier south = modLoc("block/" + name + "_" + (x + span * row));
+            Identifier east = modLoc("block/" + name + "_" + (Math.floorMod(-z, span) + span * row));
+            Identifier west = modLoc("block/" + name + "_" + (z + span * row));
             return ConfiguredModel.builder().modelFile(models()
                     .cube(name + "_" + tile + "_" + layer, ends, ends, north, south, east, west)
                     .texture("particle", ends)).build();
@@ -932,9 +931,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
      * (tools/gen_saw_trap.py), which turn only the slot overlay, so the stone itself never turns.
      * RAISED changes nothing baked: the blade is drawn by SawTrapRenderer.
      */
-    private void sawTrap(DeferredHolder<Block, ? extends Block> block, String stone, ResourceLocation texture) {
+    private void sawTrap(DeferredHolder<Block, ? extends Block> block, String stone, Identifier texture) {
         String name = block.getId().getPath();
-        ResourceLocation slot = modLoc("block/" + stone + "_saw_trap_slot");
+        Identifier slot = modLoc("block/" + stone + "_saw_trap_slot");
         getVariantBuilder(block.get()).forAllStates(state -> {
             String axis = state.getValue(SawTrapBlock.AXIS).getName();
             return ConfiguredModel.builder().modelFile(models()
@@ -954,7 +953,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     private void patternSawTrap(DeferredHolder<Block, ? extends Block> block, String stone, String floor) {
         String name = block.getId().getPath();
         int span = PatternTileBlock.SPAN;
-        ResourceLocation slot = modLoc("block/" + stone + "_saw_trap_slot");
+        Identifier slot = modLoc("block/" + stone + "_saw_trap_slot");
         getVariantBuilder(block.get()).forAllStates(state -> {
             String axis = state.getValue(SawTrapBlock.AXIS).getName();
             int tile = state.getValue(PatternTileBlock.TILE);
@@ -962,7 +961,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
             int x = tile % span;
             int z = tile / span;
             int row = span - 1 - layer;
-            ResourceLocation ends = modLoc("block/" + floor + "_" + tile);
+            Identifier ends = modLoc("block/" + floor + "_" + tile);
             return ConfiguredModel.builder().modelFile(models()
                     .withExistingParent(name + "_" + tile + "_" + layer + "_" + axis, modLoc("block/template_saw_trap_" + axis))
                     .texture("down", ends).texture("up", ends)
@@ -979,7 +978,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
      * <name>_<col + 3 * row> it shows from that side, since a face's texture runs along +x from the
      * south and -x from the north, +z from the west and -z from the east.
      */
-    private void wallPattern(DeferredHolder<Block, Block> block, ResourceLocation ends) {
+    private void wallPattern(DeferredHolder<Block, Block> block, Identifier ends) {
         String name = block.getId().getPath();
         int span = WallPatternBlock.SPAN;
         getVariantBuilder(block.get()).forAllStates(state -> {
@@ -990,10 +989,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
             // a crumbling wall has a second set of slices for while it shakes
             String stem = state.hasProperty(CrumblingBoneWallBlock.SHAKING) && state.getValue(CrumblingBoneWallBlock.SHAKING)
                     ? name + "_shaking" : name;
-            ResourceLocation north = modLoc("block/" + stem + "_" + (Math.floorMod(-x, span) + span * row));
-            ResourceLocation south = modLoc("block/" + stem + "_" + (x + span * row));
-            ResourceLocation east = modLoc("block/" + stem + "_" + (Math.floorMod(-z, span) + span * row));
-            ResourceLocation west = modLoc("block/" + stem + "_" + (z + span * row));
+            Identifier north = modLoc("block/" + stem + "_" + (Math.floorMod(-x, span) + span * row));
+            Identifier south = modLoc("block/" + stem + "_" + (x + span * row));
+            Identifier east = modLoc("block/" + stem + "_" + (Math.floorMod(-z, span) + span * row));
+            Identifier west = modLoc("block/" + stem + "_" + (z + span * row));
             return ConfiguredModel.builder().modelFile(models()
                     .cube(stem + "_" + x + "_" + y + "_" + z, ends, ends, north, south, east, west)
                     .texture("particle", south)).build();
@@ -1026,7 +1025,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 .rotationY(yaw(state.getValue(TallPropBlock.FACING))).build());
     }
 
-    private ModelFile sarcophagusModel(String name, String part, String variant, ResourceLocation[] tex) {
+    private ModelFile sarcophagusModel(String name, String part, String variant, Identifier[] tex) {
         return models().withExistingParent(name + "_" + part + "_" + variant,
                         modLoc("block/template_sarcophagus_" + part + "_" + variant))
                 .texture("side", tex[0]).texture("lid", tex[1]).texture("effigy", tex[2])
@@ -1034,7 +1033,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     }
 
     /** `tex` is body, top, panel. */
-    private ModelFile altarModel(String name, String part, ResourceLocation[] tex) {
+    private ModelFile altarModel(String name, String part, Identifier[] tex) {
         return models().withExistingParent(name + "_" + part, modLoc("block/template_altar_" + part))
                 .texture("body", tex[0]).texture("top", tex[1]).texture("panel", tex[2])
                 .texture("particle", tex[0]);
@@ -1064,13 +1063,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
      * texture of their own and use the sandstone top, as vanilla does.
      */
     public void capstone(DeferredHolder<Block, Block> block, Block source) {
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(source);
+        Identifier id = BuiltInRegistries.BLOCK.getKey(source);
         String path = switch (id.getPath()) {
             case "smooth_sandstone" -> "sandstone_top";
             case "smooth_red_sandstone" -> "red_sandstone_top";
             default -> id.getPath();
         };
-        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "block/" + path);
+        Identifier texture = Identifier.fromNamespaceAndPath(id.getNamespace(), "block/" + path);
         directionalBlock(block.get(), objModel(block.getId().getPath(), "pyramid", texture, texture));
     }
 
@@ -1082,7 +1081,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
      */
     public void ironBars(DeferredHolder<Block, Block> block) {
         String name = block.getId().getPath();
-        ResourceLocation texture = modLoc("block/" + name);
+        Identifier texture = modLoc("block/" + name);
         Map<String, ModelFile> parts = new java.util.HashMap<>();
         for (String part : new String[] {"post_ends", "post", "cap", "cap_alt", "side", "side_alt"}) {
             parts.put(part, models().withExistingParent(name + "_" + part, mcLoc("block/iron_bars_" + part))
@@ -1124,9 +1123,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
      */
     public void edgedDoor(DeferredHolder<Block, Block> block, String textureName) {
         String name = block.getId().getPath();
-        ResourceLocation bottom = modLoc("block/" + textureName + "_bottom");
-        ResourceLocation top = modLoc("block/" + textureName + "_top");
-        ResourceLocation edge = modLoc("block/" + textureName + "_edge");
+        Identifier bottom = modLoc("block/" + textureName + "_bottom");
+        Identifier top = modLoc("block/" + textureName + "_top");
+        Identifier edge = modLoc("block/" + textureName + "_edge");
         ModelFile[] m = new ModelFile[8];
         String[] parts = {"bottom_left", "bottom_left_open", "bottom_right", "bottom_right_open",
                 "top_left", "top_left_open", "top_right", "top_right_open"};
@@ -1201,7 +1200,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     }
 
     @Deprecated
-    public void flutedFacadeBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void flutedFacadeBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         String name = block.getId().getPath();
         ModelFile normal = ((BlockModelBuilder)models().withExistingParent(name, "dungeonblocks:block/fluted_facade_block_base")).texture("0", texture);
         ModelFile inner = ((BlockModelBuilder)models().withExistingParent(name + "_inner", "dungeonblocks:block/fluted_facade_inner_block_base")).texture("0", texture);
@@ -1210,7 +1209,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     }
 
     @Deprecated
-    public void ledgeBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void ledgeBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         String name = block.getId().getPath();
         ModelFile ledge = models().withExistingParent(name, "dungeonblocks:block/ledge_block").texture("0", texture);
         ModelFile inner = models().withExistingParent(name + "_inner", "dungeonblocks:block/" + "ledge_block_inner").texture("0", texture);
@@ -1219,7 +1218,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     }
 
     // TODO all _block_base models should be renamed to template_[BLOCK_NAME]
-    public void facadeBlock(DeferredHolder<Block, ? extends Block> block, String baseName, ResourceLocation texture) {
+    public void facadeBlock(DeferredHolder<Block, ? extends Block> block, String baseName, Identifier texture) {
         String name = block.getId().getPath();
         ModelFile base = models().withExistingParent(name, "dungeonblocks:block/" + baseName + "_block_base").texture("0", texture);
         ModelFile inner = models().withExistingParent(name + "_inner", "dungeonblocks:block/" + baseName + "_inner_block_base").texture("0", texture);
@@ -1254,7 +1253,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         }, new Property[]{WaterloggedNonCubeFacingBlock.WATERLOGGED, FacadeShapeBlock.WATERLOGGED});
     }
 
-    public void basedBlock(DeferredHolder<Block, ? extends Block> block, String baseName, ResourceLocation texture) {
+    public void basedBlock(DeferredHolder<Block, ? extends Block> block, String baseName, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modLoc("block/" + baseName), "0", texture);
         myDirectionalBlock((Block)block.get(), (ModelFile)model);
     }
@@ -1288,17 +1287,17 @@ public class ModBlockStateProvider extends BlockStateProvider {
         }, WallRingBlock.WATERLOGGED, WaterloggedNonCubeFacingBlock.WATERLOGGED);
     }
 
-    public void plateBracketBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void plateBracketBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modLoc(ModelProvider.BLOCK_FOLDER + "/plate_bracket_block"), "0", texture);
         allDirectionBlock(block.get(), model);
     }
 
-    public void anglePlateBracketBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void anglePlateBracketBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modLoc(ModelProvider.BLOCK_FOLDER + "/angle_plate_bracket_block"), "0", texture);
         facingHalfBlock((FacingHalfBlock) block.get(), model);
     }
 
-    public void cornerPlateBracketBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void cornerPlateBracketBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modLoc(ModelProvider.BLOCK_FOLDER + "/corner_plate_bracket_block"), "0", texture);
         facingHalfBlock((FacingHalfBlock) block.get(), model);
     }
@@ -1332,30 +1331,30 @@ public class ModBlockStateProvider extends BlockStateProvider {
         ModelFile model = models().getExistingFile(modLoc(ModelProvider.BLOCK_FOLDER + "/hay_patch_block"));
         simpleBlock(block.get(), model);
     }
-    public void hayPatchBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void hayPatchBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         ModelFile model = models().getExistingFile(modLoc(ModelProvider.BLOCK_FOLDER + "/dirty_hay_patch_block"));
         simpleBlock(block.get(), model);
     }
 
-    public void heavyGrateBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void heavyGrateBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modLoc("block/template_heavy_grate_block"), "0", texture);
         myDirectionalBlock((Block)block.get(), (ModelFile)model);
     }
 
-    public void valveWheelBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture) {
+    public void valveWheelBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture) {
         ModelFile model = models().singleTexture(block.getId().getPath(), modLoc("block/template_valve_wheel"), "0", texture);
         allDirectionBlock((Block)block.get(), (ModelFile)model);
     }
 
     @Deprecated
-    public void _sewerBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture, ResourceLocation texture1) {
+    public void _sewerBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture, Identifier texture1) {
         ModelFile model = twoTextures(
                 block.getId().getPath(),
                 modLoc(ModelProvider.BLOCK_FOLDER + "/template_sewer_block"), "0", texture, "1", texture1);
         myHorizontalBlock(block.get(), model);
     }
 
-    public void sewerBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture, ResourceLocation texture1) {
+    public void sewerBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture, Identifier texture1) {
         String name = block.getId().getPath();
         ModelFile model = twoTextures(name, modLoc(ModelProvider.BLOCK_FOLDER + "/template_sewer_block"), "0", texture, "1", texture1);
         ModelFile corner = twoTextures(name + "_corner", modLoc(ModelProvider.BLOCK_FOLDER + "/template_sewer_block_corner"), "0", texture, "1", texture1);
@@ -1411,7 +1410,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
      * <p>The template is authored as the FOOT facing NORTH while {@link Direction#toYRot()} puts SOUTH
      * at 0, so the +180 offset is what makes facing=north come out unrotated.
      */
-    public void slabTableBlock(DeferredHolder<Block, Block> block, ResourceLocation left, ResourceLocation right) {
+    public void slabTableBlock(DeferredHolder<Block, Block> block, Identifier left, Identifier right) {
         String name = block.getId().getPath();
         ModelFile foot = slabTableHalf(name + "_foot", "block/slab_table", left, right);
         ModelFile head = slabTableHalf(name + "_head", "block/slab_table_head", left, right);
@@ -1428,7 +1427,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     /** The blockstate and models of one decorative block, by its type. */
     private void decorBlock(DecorType.DecorBlock decor) {
         DeferredHolder<Block, Block> b = decor.block();
-        ResourceLocation texture = decor.material().texture();
+        Identifier texture = decor.material().texture();
         String name = b.getId().getPath();
         switch (decor.type()) {
             case ARROW_SLIT -> arrowSlitBlock(b, texture);
@@ -1451,24 +1450,24 @@ public class ModBlockStateProvider extends BlockStateProvider {
     }
 
     /** Vanilla's copper block texture at an age: copper_block, exposed_copper, ... */
-    private ResourceLocation copperTexture(WeatherState age) {
+    private Identifier copperTexture(WeatherState age) {
         return mcLoc("block/" + (age == WeatherState.UNAFFECTED ? "copper_block" : CopperFamily.id(age, "copper")));
     }
 
     /** The mod's dark iron texture at a rust stage: dark_iron, tarnished_dark_iron, ... */
-    private ResourceLocation darkIronTexture(AgedIronFamily.Age age) {
+    private Identifier darkIronTexture(AgedIronFamily.Age age) {
         return modLoc("block/" + age.id("dark_iron"));
     }
 
-    private ModelFile slabTableHalf(String name, String template, ResourceLocation left, ResourceLocation right) {
+    private ModelFile slabTableHalf(String name, String template, Identifier left, Identifier right) {
         return models().withExistingParent(name, modLoc(template)).texture("left", left).texture("right", right);
     }
 
-    public ModelFile rectangleLeft(String name, ResourceLocation texture, ResourceLocation texture2) {
+    public ModelFile rectangleLeft(String name, Identifier texture, Identifier texture2) {
         return ((BlockModelBuilder)((BlockModelBuilder)models().withExistingParent(name, modLoc("block/rectangle_left"))).texture("left", texture)).texture("right", texture2);
     }
 
-    public ModelFile rectangleRight(String name, ResourceLocation texture, ResourceLocation texture2) {
+    public ModelFile rectangleRight(String name, Identifier texture, Identifier texture2) {
         return ((BlockModelBuilder)((BlockModelBuilder)models().withExistingParent(name, modLoc("block/rectangle_right"))).texture("right", texture)).texture("left", texture2);
     }
 
@@ -1563,7 +1562,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         }, SconceBlock.WATERLOGGED);
     }
 
-    private void dungeonDoorBlock(DoorBlock block, String baseName, ResourceLocation bottom, ResourceLocation top) {
+    private void dungeonDoorBlock(DoorBlock block, String baseName, Identifier bottom, Identifier top) {
         ModelFile bottomLeft = doorBottomLeft(baseName + "_bottom_left", bottom, top);
         ModelFile bottomLeftOpen = doorBottomLeftOpen(baseName + "_bottom_left_open", bottom, top);
         ModelFile bottomRight = doorBottomRight(baseName + "_bottom_right", bottom, top);
@@ -1582,7 +1581,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
      * BOTTOM/TOP), rotation-agnostic since it needs no separate open state, so a 3-tall and a
      * 4-tall door of the same wood need no extra models between them.
      */
-    public void tallDungeonDoorBlock(TallDoorBlock block, ResourceLocation bottom, ResourceLocation middle, ResourceLocation top) {
+    public void tallDungeonDoorBlock(TallDoorBlock block, Identifier bottom, Identifier middle, Identifier top) {
         String baseName = key(block).toString();
         ModelFile bottomLeft = doorBottomLeft(baseName + "_bottom_left", bottom, top);
         ModelFile bottomLeftOpen = doorBottomLeftOpen(baseName + "_bottom_left_open", bottom, top);
@@ -1638,76 +1637,76 @@ public class ModBlockStateProvider extends BlockStateProvider {
         }, TallDoorBlock.POWERED);
     }
 
-    private BlockModelBuilder door(String name, String model, ResourceLocation bottom, ResourceLocation top) {
+    private BlockModelBuilder door(String name, String model, Identifier bottom, Identifier top) {
         return models().withExistingParent(name,  "dungeonblocks:block/" + model)
                 .texture("bottom", bottom)
                 .texture("top", top);
     }
 
-    public BlockModelBuilder doorBottomLeft(String name, ResourceLocation bottom, ResourceLocation top) {
+    public BlockModelBuilder doorBottomLeft(String name, Identifier bottom, Identifier top) {
         return door(name, "dungeon_door_bottom_left", bottom, top);
     }
 
-    public BlockModelBuilder doorBottomLeftOpen(String name, ResourceLocation bottom, ResourceLocation top) {
+    public BlockModelBuilder doorBottomLeftOpen(String name, Identifier bottom, Identifier top) {
         return door(name, "dungeon_door_bottom_left_open", bottom, top);
     }
 
-    public BlockModelBuilder doorBottomRight(String name, ResourceLocation bottom, ResourceLocation top) {
+    public BlockModelBuilder doorBottomRight(String name, Identifier bottom, Identifier top) {
         return door(name, "dungeon_door_bottom_right", bottom, top);
     }
 
-    public BlockModelBuilder doorBottomRightOpen(String name, ResourceLocation bottom, ResourceLocation top) {
+    public BlockModelBuilder doorBottomRightOpen(String name, Identifier bottom, Identifier top) {
         return door(name, "dungeon_door_bottom_right_open", bottom, top);
     }
 
-    public BlockModelBuilder doorTopLeft(String name, ResourceLocation bottom, ResourceLocation top) {
+    public BlockModelBuilder doorTopLeft(String name, Identifier bottom, Identifier top) {
         return door(name, "dungeon_door_top_left", bottom, top);
     }
 
-    public BlockModelBuilder doorTopLeftOpen(String name, ResourceLocation bottom, ResourceLocation top) {
+    public BlockModelBuilder doorTopLeftOpen(String name, Identifier bottom, Identifier top) {
         return door(name, "dungeon_door_top_left_open", bottom, top);
     }
 
-    public BlockModelBuilder doorTopRight(String name, ResourceLocation bottom, ResourceLocation top) {
+    public BlockModelBuilder doorTopRight(String name, Identifier bottom, Identifier top) {
         return door(name, "dungeon_door_top_right", bottom, top);
     }
 
-    public BlockModelBuilder doorTopRightOpen(String name, ResourceLocation bottom, ResourceLocation top) {
+    public BlockModelBuilder doorTopRightOpen(String name, Identifier bottom, Identifier top) {
         return door(name, "dungeon_door_top_right_open", bottom, top);
     }
 
-    public void heavyTrapDoorBlock(DeferredHolder<Block, ? extends Block> block, ResourceLocation texture, boolean orientable) {
+    public void heavyTrapDoorBlock(DeferredHolder<Block, ? extends Block> block, Identifier texture, boolean orientable) {
         myTrapdoorBlockInternal((TrapDoorBlock)block.get(), block.getId().getPath(), texture, orientable);
     }
 
-    private void myTrapdoorBlockInternal(TrapDoorBlock block, String baseName, ResourceLocation texture, boolean orientable) {
+    private void myTrapdoorBlockInternal(TrapDoorBlock block, String baseName, Identifier texture, boolean orientable) {
         ModelFile bottom = orientable ? myTrapdoorBottom(baseName + "_bottom", texture) : myTrapdoorBottom(baseName + "_bottom", texture);
         ModelFile top = orientable ? myTrapdoorTop(baseName + "_top", texture) : myTrapdoorTop(baseName + "_top", texture);
         ModelFile open = orientable ? myTrapdoorOpen(baseName + "_open", texture) : myTrapdoorOpen(baseName + "_open", texture);
         trapdoorBlock(block, bottom, top, open, orientable);
     }
 
-    public BlockModelBuilder myTrapdoorBottom(String name, ResourceLocation texture) {
+    public BlockModelBuilder myTrapdoorBottom(String name, Identifier texture) {
         return models().singleTexture(name, modLoc(ModelProvider.BLOCK_FOLDER + "/template_heavy_trapdoor_block_bottom"), "1", texture);
     }
 
-    public BlockModelBuilder myTrapdoorTop(String name, ResourceLocation texture) {
+    public BlockModelBuilder myTrapdoorTop(String name, Identifier texture) {
         return models().singleTexture(name, modLoc(ModelProvider.BLOCK_FOLDER + "/template_heavy_trapdoor_block_top"), "1", texture);
     }
 
-    public BlockModelBuilder myTrapdoorOpen(String name, ResourceLocation texture) {
+    public BlockModelBuilder myTrapdoorOpen(String name, Identifier texture) {
         return models().singleTexture(name, modLoc(ModelProvider.BLOCK_FOLDER + "/template_heavy_trapdoor_block_open"), "1", texture);
     }
 
-    public BlockModelBuilder twoTextures(String name, ResourceLocation parent,
-                                         String textureKey1, ResourceLocation texture1,
-                                         String textureKey2, ResourceLocation texture2) {
+    public BlockModelBuilder twoTextures(String name, Identifier parent,
+                                         String textureKey1, Identifier texture1,
+                                         String textureKey2, Identifier texture2) {
         return models().withExistingParent(name, parent)
                 .texture(textureKey1, texture1)
                 .texture(textureKey2, texture2);
     }
 
-    private ResourceLocation key(Block block) {
+    private Identifier key(Block block) {
         return BuiltInRegistries.BLOCK.getKey(block);
     }
 
@@ -1738,7 +1737,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
     /** A slab of a square brick, its sides, top and bottom all the brick's texture. */
     private void squareSlab(DeferredHolder<Block, SlabBlock> slab, String texture) {
-        ResourceLocation tex = modLoc("block/" + texture);
+        Identifier tex = modLoc("block/" + texture);
         String name = slab.getId().getPath();
         slabBlock(slab.get(), models().slab(name, tex, tex, tex), models().slabTop(name + "_top", tex, tex, tex),
                 new ModelFile.UncheckedModelFile(tex));

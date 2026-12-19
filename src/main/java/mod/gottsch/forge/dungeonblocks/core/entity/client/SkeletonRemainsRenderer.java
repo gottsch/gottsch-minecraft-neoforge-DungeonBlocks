@@ -19,26 +19,27 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity.client;
 
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import com.mojang.math.Axis;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
+import mod.gottsch.forge.dungeonblocks.core.blockentity.client.StandaloneModels;
 import mod.gottsch.forge.dungeonblocks.core.entity.SkeletonRemainsEntity;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Draws {@link SkeletonRemainsEntity Skeleton Remains}: vanilla's skeleton model (its baked layer,
@@ -54,9 +55,9 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 11/04/2026
  */
-public class SkeletonRemainsRenderer extends EntityRenderer<SkeletonRemainsEntity> {
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "textures/entity/skeleton_remains.png");
+public class SkeletonRemainsRenderer extends EntityRenderer<SkeletonRemainsEntity, SkeletonRemainsRenderer.State> {
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "textures/entity/skeleton_remains.png");
     private static final float PI = (float) Math.PI;
     private static final float HALF_PI = PI / 2;
 
@@ -99,93 +100,129 @@ public class SkeletonRemainsRenderer extends EntityRenderer<SkeletonRemainsEntit
      * The shackles a hanging one hangs from (blockbench/skeleton_remains_shackles.bbmodel), a block
      * model registered by ClientSetup: its y 0 is level with the raised hands' tips.
      */
-    public static final ModelResourceLocation SHACKLES = ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/skeleton_remains_shackles"));
-    private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
-            Direction.WEST, Direction.EAST, null};
+    public static final Identifier SHACKLES = Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/skeleton_remains_shackles");
 
     /** Hanging: the shoulders pulled up by the body's weight, in model px, so the hands are above the head. */
     private static final float SHRUG = 4.0F;
 
-    private final ModelPart root;
-    private final ModelPart[] parts;
-    /** The arms' own shoulder height, which only hanging changes. */
-    private final float shoulderY;
+    private final Model model;
 
     public SkeletonRemainsRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.root = context.bakeLayer(ModelLayers.SKELETON);
-        this.root.getChild("hat").visible = false;
-        this.parts = new ModelPart[] {root.getChild("head"), root.getChild("body"), root.getChild("right_arm"),
-                root.getChild("left_arm"), root.getChild("right_leg"), root.getChild("left_leg")};
-        this.shoulderY = parts[2].y;
+        this.model = new Model(context.bakeLayer(ModelLayers.SKELETON));
         this.shadowRadius = 0.0F;
     }
 
+    /** The remains' posture and turn, and how a baked block's faces are shaded where it is. */
+    public static class State extends EntityRenderState {
+        SkeletonRemainsEntity.Posture posture = SkeletonRemainsEntity.Posture.LYING;
+        float yRot;
+        CardinalLighting lighting = CardinalLighting.DEFAULT;
+    }
+
+    /**
+     * Vanilla's skeleton layer, posed from the state when it is drawn. 26.1 draws submitted models after
+     * every entity has been submitted, so the angles cannot be set on shared parts in submit: the
+     * last skeleton's posture would be drawn on them all.
+     */
+    private static class Model extends EntityModel<State> {
+        private final ModelPart hat;
+        private final ModelPart[] parts;
+        /** The arms' own shoulder height, which only hanging changes. */
+        private final float shoulderY;
+
+        Model(ModelPart root) {
+            // 26.1: entityCutout no longer culls back faces, as entityCutoutNoCull did in 1.21.1
+            super(root, RenderTypes::entityCutout);
+            // 26.1 made the hat a child of the head
+            this.hat = root.getChild("head").getChild("hat");
+            this.parts = new ModelPart[] {root.getChild("head"), root.getChild("body"), root.getChild("right_arm"),
+                    root.getChild("left_arm"), root.getChild("right_leg"), root.getChild("left_leg")};
+            this.shoulderY = parts[2].y;
+        }
+
+        @Override
+        public void setupAnim(State state) {
+            super.setupAnim(state);
+            this.hat.visible = false;
+            float[][] angles = switch (state.posture) {
+                case LYING -> LYING;
+                case FACE_DOWN -> FACE_DOWN;
+                case ON_SIDE -> ON_SIDE;
+                case SITTING -> SITTING;
+                case HANGING -> HANGING;
+            };
+            for (int i = 0; i < parts.length; i++) {
+                parts[i].xRot = angles[i][0];
+                parts[i].yRot = angles[i][1];
+                parts[i].zRot = angles[i][2];
+            }
+            float shoulder = state.posture == SkeletonRemainsEntity.Posture.HANGING ? shoulderY - SHRUG : shoulderY;
+            parts[2].y = shoulder;
+            parts[3].y = shoulder;
+        }
+    }
+
     @Override
-    public void render(SkeletonRemainsEntity remains, float yaw, float partialTick, PoseStack pose,
-                       MultiBufferSource buffers, int light) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(SkeletonRemainsEntity remains, State state, float partialTick) {
+        super.extractRenderState(remains, state, partialTick);
+        state.posture = remains.getPosture();
+        state.yRot = remains.getYRot();
+        state.lighting = ((ClientLevel) remains.level()).cardinalLighting();
+    }
+
+    /** The resting box is small, but a hanging one reaches well above it and a lying one out past it. */
+    @Override
+    protected AABB getBoundingBoxForCulling(SkeletonRemainsEntity remains) {
+        return remains.getBoundingBoxForCulling();
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(180.0F - remains.getYRot()));
-        float[][] angles = switch (remains.getPosture()) {
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F - state.yRot));
+        switch (state.posture) {
             case LYING -> {
                 pose.translate(0, FLAT_LIFT, -HIP);
                 pose.mulPose(Axis.XP.rotationDegrees(90.0F));
-                yield LYING;
             }
             case FACE_DOWN -> {
                 pose.translate(0, FLAT_LIFT, HIP);
                 pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
-                yield FACE_DOWN;
             }
             case ON_SIDE -> {
                 pose.translate(HIP, SIDE_LIFT, 0);
                 pose.mulPose(Axis.ZP.rotationDegrees(90.0F));
-                yield ON_SIDE;
             }
-            case SITTING -> {
-                pose.translate(0, -SEAT_DROP, 0);
-                yield SITTING;
+            case SITTING -> pose.translate(0, -SEAT_DROP, 0);
+            case HANGING -> {
             }
-            case HANGING -> HANGING;
-        };
-        // ModelParts are shared by every remains drawn: set every angle, and the shoulders, every time
-        for (int i = 0; i < parts.length; i++) {
-            parts[i].xRot = angles[i][0];
-            parts[i].yRot = angles[i][1];
-            parts[i].zRot = angles[i][2];
         }
-        float shoulder = remains.getPosture() == SkeletonRemainsEntity.Posture.HANGING ? shoulderY - SHRUG : shoulderY;
-        parts[2].y = shoulder;
-        parts[3].y = shoulder;
         pose.scale(-1.0F, -1.0F, 1.0F);
         pose.translate(0.0F, -1.501F, 0.0F);
-        this.root.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+        collector.submitModel(this.model, state, pose, TEXTURE, state.lightCoords, OverlayTexture.NO_OVERLAY,
+                state.outlineColor, null);
         pose.popPose();
-        if (remains.getPosture() == SkeletonRemainsEntity.Posture.HANGING) {
-            shackles(remains, pose, buffers, light);
+        if (state.posture == SkeletonRemainsEntity.Posture.HANGING) {
+            shackles(state, pose, collector);
         }
-        super.render(remains, yaw, partialTick, pose, buffers, light);
+        super.submit(state, pose, collector, camera);
     }
 
     /** The shackles over the raised hands, turned with the body, shaded per face as a baked block is. */
-    private void shackles(SkeletonRemainsEntity remains, PoseStack pose, MultiBufferSource buffers, int light) {
-        BakedModel model = Minecraft.getInstance().getModelManager().getModel(SHACKLES);
+    private void shackles(State state, PoseStack pose, SubmitNodeCollector collector) {
+        QuadCollection model = StandaloneModels.get(SHACKLES);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(180.0F - remains.getYRot()));
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F - state.yRot));
         pose.translate(-0.5D, SkeletonRemainsEntity.HANDS_UP, -0.5D);
-        VertexConsumer consumer = buffers.getBuffer(RenderType.cutout());
-        RandomSource random = RandomSource.create(42L);
-        for (Direction side : SIDES) {
-            for (BakedQuad quad : model.getQuads(null, side, random, ModelData.EMPTY, RenderType.cutout())) {
-                float shade = remains.level().getShade(quad.getDirection(), quad.isShade());
-                consumer.putBulkData(pose.last(), quad, shade, shade, shade, 1F, light, OverlayTexture.NO_OVERLAY);
-            }
-        }
+        // the faces are shaded as the old code did, by their unturned direction
+        collector.submitCustomGeometry(pose, RenderTypes.cutoutMovingBlock(), (p, buffer) ->
+                StandaloneModels.draw(p, buffer, model, state.lighting, Rotation.NONE, state.lightCoords, OverlayTexture.NO_OVERLAY));
         pose.popPose();
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(SkeletonRemainsEntity remains) {
-        return TEXTURE;
     }
 }

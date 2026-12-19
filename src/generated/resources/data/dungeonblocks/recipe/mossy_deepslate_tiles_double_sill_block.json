@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "dungeonblocks:mossy_deepslate_tiles"
-  },
+  "ingredient": "dungeonblocks:mossy_deepslate_tiles",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:mossy_deepslate_tiles_double_sill_block"
   }
 }

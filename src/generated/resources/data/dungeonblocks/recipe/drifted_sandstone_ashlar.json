@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "item": "dungeonblocks:sandstone_ashlar"
-    },
-    {
-      "item": "minecraft:sand"
-    }
+    "dungeonblocks:sandstone_ashlar",
+    "minecraft:sand"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:drifted_sandstone_ashlar"
   }
 }

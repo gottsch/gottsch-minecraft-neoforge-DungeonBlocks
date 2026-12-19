@@ -18,16 +18,16 @@
 package mod.gottsch.forge.dungeonblocks.core.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import mod.gottsch.forge.dungeonblocks.core.entity.BucketEntity;
 import mod.gottsch.forge.dungeonblocks.core.entity.PotEntity;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Shared renderer for every pot-shaped prop: the tumble pivot and the
@@ -37,7 +37,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on Jul 25, 2026
  */
-public class PotRenderer extends EntityRenderer<PotEntity> {
+public class PotRenderer extends EntityRenderer<PotEntity, PotRenderState> {
 
 	/**
 	 * Render-only lift off the floor, in blocks. A prop rests with its outermost wall exactly on the
@@ -53,8 +53,8 @@ public class PotRenderer extends EntityRenderer<PotEntity> {
 	 */
 	private static final double FLOOR_CLEARANCE = 0.002D;
 
-	private final EntityModel<PotEntity> model;
-	private final ResourceLocation texture;
+	private final EntityModel<PotRenderState> model;
+	private final Identifier texture;
 	/**
 	 * Height of the pivot the tumble rotates about — half the pot's <em>width</em>, so a fully
 	 * tipped pot comes to rest with its body on the floor. See {@link PotVariant#tumblePivot()}.
@@ -63,13 +63,13 @@ public class PotRenderer extends EntityRenderer<PotEntity> {
 	/** Uniform world render scale — see {@link PotVariant#scale()}. */
 	private final float scale;
 
-	public PotRenderer(EntityRendererProvider.Context context, EntityModel<PotEntity> model,
-			ResourceLocation texture, double tumblePivot) {
+	public PotRenderer(EntityRendererProvider.Context context, EntityModel<PotRenderState> model,
+			Identifier texture, double tumblePivot) {
 		this(context, model, texture, tumblePivot, 1.0F);
 	}
 
-	public PotRenderer(EntityRendererProvider.Context context, EntityModel<PotEntity> model,
-			ResourceLocation texture, double tumblePivot, float scale) {
+	public PotRenderer(EntityRendererProvider.Context context, EntityModel<PotRenderState> model,
+			Identifier texture, double tumblePivot, float scale) {
 		super(context);
 		this.model = model;
 		this.texture = texture;
@@ -78,26 +78,34 @@ public class PotRenderer extends EntityRenderer<PotEntity> {
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(PotEntity entity) {
-		return this.texture;
+	public PotRenderState createRenderState() {
+		return new PotRenderState();
 	}
 
 	@Override
-	public void render(PotEntity entity, float entityYaw, float partialTicks, PoseStack poseStack,
-			MultiBufferSource buffer, int packedLight) {
+	public void extractRenderState(PotEntity entity, PotRenderState state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		state.yaw = entity.getYRot(partialTicks);
+		state.tumble = entity.getTumbleProgress(partialTicks);
+		state.tipSign = (entity.getId() % 2 == 0) ? 1.0F : -1.0F;
+		// most pot models ignore this; the bucket hides its water once it is on its side.
+		// Tipping empties it at once, so the water goes as soon as it starts over, not when it lands.
+		state.waterVisible = entity instanceof BucketEntity bucket ? bucket.isFilled() : !entity.isTumbled();
+	}
+
+	@Override
+	public void submit(PotRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 		poseStack.pushPose();
 		// before everything else, so it lifts the prop the same amount whichever way it is lying
 		poseStack.translate(0.0D, FLOOR_CLEARANCE, 0.0D);
-		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entityYaw));
+		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - state.yaw));
 
-		float tumbleProgress = entity.getTumbleProgress(partialTicks);
-		if (tumbleProgress > 0.0F) {
+		if (state.tumble > 0.0F) {
 			// the pivot is a world-space height, so it takes the render scale too — otherwise a
 			// shrunken prop would tip about a point well above itself and swing into the air.
 			double pivot = this.tumblePivot * this.scale;
-			float tipSign = (entity.getId() % 2 == 0) ? 1.0F : -1.0F;
 			poseStack.translate(0.0D, pivot, 0.0D);
-			poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F * tipSign * tumbleProgress));
+			poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F * state.tipSign * state.tumble));
 			poseStack.translate(0.0D, -pivot, 0.0D);
 		}
 
@@ -112,13 +120,9 @@ public class PotRenderer extends EntityRenderer<PotEntity> {
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
 		poseStack.translate(0.0D, -1.501D, 0.0D);
 
-		// most pot models ignore this; the bucket hides its water once it is on its side
-		this.model.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, entityYaw, 0.0F);
-		RenderType renderType = this.model.renderType(this.getTextureLocation(entity));
-		VertexConsumer vertexConsumer = buffer.getBuffer(renderType);
-		this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY,
-				0xFFFFFFFF);
+		collector.submitModel(this.model, state, poseStack, this.texture, state.lightCoords, OverlayTexture.NO_OVERLAY,
+				state.outlineColor, null);
 		poseStack.popPose();
-		super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+		super.submit(state, poseStack, collector, camera);
 	}
 }

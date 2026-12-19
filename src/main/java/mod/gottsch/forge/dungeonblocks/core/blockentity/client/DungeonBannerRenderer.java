@@ -23,19 +23,22 @@ import com.mojang.math.Axis;
 import mod.gottsch.forge.dungeonblocks.core.block.AbstractBannerBlock;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.DungeonBannerBlockEntity;
 import mod.gottsch.forge.dungeonblocks.core.config.DungeonBlocksConfig;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -63,8 +66,7 @@ import java.util.Map;
  *
  * @author Mark Gottschling on Sep 12, 2026
  */
-@OnlyIn(Dist.CLIENT)
-public class DungeonBannerRenderer implements BlockEntityRenderer<DungeonBannerBlockEntity> {
+public class DungeonBannerRenderer implements BlockEntityRenderer<DungeonBannerBlockEntity, DungeonBannerModel.State> {
 
 	@Override
 	public AABB getRenderBoundingBox(DungeonBannerBlockEntity blockEntity) {
@@ -76,16 +78,16 @@ public class DungeonBannerRenderer implements BlockEntityRenderer<DungeonBannerB
 	 * declared: adding a banner is then a block registration and two PNGs, with no table here to
 	 * keep in step with it.
 	 *
-	 * <p>Cached because {@code render} runs per banner per frame and a {@link ResourceLocation} is
+	 * <p>Cached because {@code render} runs per banner per frame and a {@link Identifier} is
 	 * built from string concatenation. Only ever touched from the render thread, so a plain HashMap
 	 * is enough.
 	 */
-	private static final Map<Block, ResourceLocation> TEXTURES = new HashMap<>();
+	private static final Map<Block, Identifier> TEXTURES = new HashMap<>();
 
-	private static ResourceLocation textureFor(Block block) {
+	private static Identifier textureFor(Block block) {
 		return TEXTURES.computeIfAbsent(block, b -> {
-			ResourceLocation id = BuiltInRegistries.BLOCK.getKey(b);
-			return ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "textures/entity/" + id.getPath() + ".png");
+			Identifier id = BuiltInRegistries.BLOCK.getKey(b);
+			return Identifier.fromNamespaceAndPath(id.getNamespace(), "textures/entity/" + id.getPath() + ".png");
 		});
 	}
 
@@ -112,38 +114,44 @@ public class DungeonBannerRenderer implements BlockEntityRenderer<DungeonBannerB
 	}
 
 	@Override
-	public void render(DungeonBannerBlockEntity banner, float partialTicks, PoseStack poseStack,
-			MultiBufferSource buffer, int packedLight, int packedOverlay) {
+	public DungeonBannerModel.State createRenderState() {
+		return new DungeonBannerModel.State();
+	}
+
+	@Override
+	public void extractRenderState(DungeonBannerBlockEntity banner, DungeonBannerModel.State out, float partialTicks,
+			Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+		BlockEntityRenderer.super.extractRenderState(banner, out, partialTicks, camera, breakProgress);
 		Level level = banner.getLevel();
 		BlockState state = banner.getBlockState();
 		AbstractBannerBlock block = AbstractBannerBlock.of(state);
 		if (level == null || block == null) {
+			out.texture = null;
 			return;
 		}
-		Direction facing = state.getValue(AbstractBannerBlock.FACING);
-		DungeonBannerModel model = this.models.get(block.isPennant()
-				? DungeonBannerModel.Shape.PENNANT
-				: DungeonBannerModel.Shape.TALL);
-
+		out.facing = state.getValue(AbstractBannerBlock.FACING);
+		out.shape = block.isPennant() ? DungeonBannerModel.Shape.PENNANT : DungeonBannerModel.Shape.TALL;
+		out.texture = textureFor(state.getBlock());
 		// the blockstate decides, the config can only veto: a player who turns banners off gets still
 		// banners everywhere, but the config can never start a banner its owner deliberately stilled
-		boolean animate = state.getValue(AbstractBannerBlock.ANIMATED)
+		out.animate = state.getValue(AbstractBannerBlock.ANIMATED)
 				&& DungeonBlocksConfig.VISUALS.animateBanners.get();
-		if (animate) {
-			model.wave((float) level.getGameTime() + partialTicks, phase(banner.getBlockPos()));
-		} else {
-			model.still();
-		}
+		out.now = (float) level.getGameTime() + partialTicks;
+		out.phase = phase(banner.getBlockPos());
+	}
 
+	@Override
+	public void submit(DungeonBannerModel.State state, PoseStack poseStack, SubmitNodeCollector collector,
+			CameraRenderState camera) {
+		if (state.texture == null) {
+			return;
+		}
 		poseStack.pushPose();
 		poseStack.translate(0.5D, 0.5D, 0.5D);
-		poseStack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+		poseStack.mulPose(Axis.YP.rotationDegrees(-state.facing.toYRot()));
 		poseStack.scale(1.0F, -1.0F, -1.0F);
-		// cutout because the cloth's taper is alpha in the texture rather than geometry. CULLING IS
-		// REQUIRED, not a choice: the slices are zero-thickness, so their front and back quads are
-		// coincident and z-fight without it. entityCutoutNoCull here is a visible bug.
-		model.render(poseStack, buffer.getBuffer(RenderType.entityCutout(textureFor(state.getBlock()))),
-				packedLight, packedOverlay);
+		collector.submitModel(this.models.get(state.shape), state, poseStack, state.texture, state.lightCoords,
+				OverlayTexture.NO_OVERLAY, 0, state.breakProgress);
 		poseStack.popPose();
 	}
 }

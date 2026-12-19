@@ -45,7 +45,7 @@ import java.util.Optional;
  * axe only know vanilla's own blocks (HoneycombItem.WAXABLES, WeatheringCopper), so the mod's
  * copper families are handled here, from the maps in {@link ModWeatheringCopper}.
  */
-@EventBusSubscriber(modid = DungeonBlocks.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = DungeonBlocks.MOD_ID)
 public final class CopperInteractions {
     private CopperInteractions() {
     }
@@ -90,6 +90,6 @@ public final class CopperInteractions {
         level.levelEvent(player, LevelEvent.PARTICLES_AND_SOUND_WAX_ON, pos, 0);
         // waxing replaces the door's or trapdoor's own use (opening it), as it does for vanilla's
         event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+        event.setCancellationResult(InteractionResult.SUCCESS);
     }
 }

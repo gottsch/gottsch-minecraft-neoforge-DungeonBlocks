@@ -19,19 +19,21 @@
  */
 package mod.gottsch.forge.dungeonblocks.datagen;
 
+import mod.gottsch.forge.dungeonblocks.core.item.PotItem;
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.google.gson.JsonObject;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import mod.gottsch.forge.dungeonblocks.core.block.CopperFamily;
 import mod.gottsch.forge.dungeonblocks.core.block.ModBlocks;
 import mod.gottsch.forge.dungeonblocks.core.item.ModItems;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import mod.gottsch.forge.dungeonblocks.datagen.model.ItemModelBuilder;
+import mod.gottsch.forge.dungeonblocks.datagen.model.ItemModelProvider;
+import mod.gottsch.forge.dungeonblocks.datagen.model.ModelFile;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.List;
@@ -43,8 +45,8 @@ import java.util.List;
  */
 public class ItemModelsProvider extends ItemModelProvider {
 
-	public ItemModelsProvider(PackOutput output, ExistingFileHelper existingFileHelper) {
-		super(output, DungeonBlocks.MOD_ID, existingFileHelper);
+	public ItemModelsProvider(PackOutput output) {
+		super(output, DungeonBlocks.MOD_ID);
 	}
 
 	@Override
@@ -264,8 +266,20 @@ public class ItemModelsProvider extends ItemModelProvider {
 		// the item shows a full rack, though a placed one starts empty
 		withExistingParent(ModBlocks.MAP.get(ModBlocks.FIREWOOD_RACK), modLoc("block/firewood_rack_4"));
 		// an empty rack reads as a bare frame at icon size, and an item has no renderer to hang
-		// weapons in it, so the item's model has a sword and an axe racked
-		withExistingParent(ModBlocks.MAP.get(ModBlocks.WEAPON_RACK), modLoc("block/weapon_rack_item"));
+		// weapons in it, so the item shows a sword and an axe racked. They are a model of their own,
+		// drawn over the frame: their sprites are on the item atlas, the frame's on the block atlas,
+		// and since 26.1 one item model may not use both.
+		JsonObject rack = new JsonObject();
+		rack.addProperty("type", "minecraft:composite");
+		com.google.gson.JsonArray parts = new com.google.gson.JsonArray();
+		for (String part : List.of("block/weapon_rack", "block/weapon_rack_item_weapons")) {
+			JsonObject model = new JsonObject();
+			model.addProperty("type", "minecraft:model");
+			model.addProperty("model", modLoc(part).toString());
+			parts.add(model);
+		}
+		rack.add("models", parts);
+		itemDefinition(ModBlocks.WEAPON_RACK.getId().getPath(), rack);
 		// the whole coffin, closed, at half size: half a coffin does not say "coffin"
 		ModBlocks.COFFINS.forEach(b -> withExistingParent(ModBlocks.MAP.get(b), modLoc("block/" + b.getId().getPath() + "_item")));
 		// a niche shows the skull and bones every niche had before there was a choice of remains
@@ -342,7 +356,7 @@ public class ItemModelsProvider extends ItemModelProvider {
 
 		// the chain block is drawn by a BlockEntityRenderer and has no baked model to inherit from,
 		// so its item uses vanilla's chain sprite
-		basicItem(ModBlocks.MAP.get(ModBlocks.SWINGING_CHAIN), mcLoc("item/chain"));
+		basicItem(ModBlocks.MAP.get(ModBlocks.SWINGING_CHAIN), mcLoc("item/iron_chain"));
 
 		// same story for the banners: nothing baked to inherit, so each one's flat block sprite -
 		// which is also its break particle - is the icon
@@ -385,7 +399,7 @@ public class ItemModelsProvider extends ItemModelProvider {
 		ModItems.SCROLLS.values().forEach(scroll -> basicItem(scroll.get()));
 	}
 
-	public ItemModelBuilder basicItem(DeferredHolder<Item, ? extends Item> item, ResourceLocation texture) {
+	public ItemModelBuilder basicItem(DeferredHolder<Item, ? extends Item> item, Identifier texture) {
 		return getBuilder(item.getId().toString())
 				.parent(new ModelFile.UncheckedModelFile("item/generated"))
 				.texture("layer0", texture);
@@ -395,16 +409,48 @@ public class ItemModelsProvider extends ItemModelProvider {
 	 * Item model for an entity-backed prop that should render as 3D geometry rather than a flat
 	 * sprite.
 	 *
-	 * <p>{@code builtin/entity} bakes to a vanilla {@code BuiltInModel}, whose
-	 * {@code isCustomRenderer()} is true — that is what routes rendering to the item's
-	 * {@code IClientItemExtensions} renderer. It carries no geometry and no texture of its own, so the
-	 * {@code display} block below (copied from vanilla {@code block/block.json}) is what positions the
-	 * prop per context, giving it block-identical placement in the GUI, in hand, on the ground and in
-	 * item frames.
+	 * <p>The item definition is a {@code minecraft:special} model drawn by {@code PotItemRenderer}
+	 * (registered as {@code dungeonblocks:pot}), naming the pot's entity type so the renderer knows
+	 * its shape. Its {@code base} is the model below, which has no geometry of its own: its
+	 * {@code display} block (copied from vanilla {@code block/block.json}) positions the prop per
+	 * context, giving it block-identical placement in the GUI, in hand, on the ground and in item
+	 * frames.
 	 */
+	/** A block texture close to the prop's own, for its item's breaking particles. */
+	private static String potParticle(String pot) {
+		if (pot.contains("potion") || pot.contains("flask")) {
+			return "glass";
+		}
+		if (pot.contains("bucket")) {
+			return "spruce_planks";
+		}
+		if (pot.contains("stone")) {
+			return "stone";
+		}
+		if (pot.contains("red")) {
+			return "red_terracotta";
+		}
+		if (pot.contains("blue")) {
+			return "blue_terracotta";
+		}
+		return "terracotta";
+	}
+
 	public ItemModelBuilder potItem(DeferredHolder<Item, Item> item) {
+		Identifier model = Identifier.fromNamespaceAndPath(item.getId().getNamespace(), "item/" + item.getId().getPath());
+		JsonObject special = new JsonObject();
+		special.addProperty("type", "minecraft:special");
+		special.addProperty("base", model.toString());
+		JsonObject renderer = new JsonObject();
+		renderer.addProperty("type", DungeonBlocks.MOD_ID + ":pot");
+		renderer.addProperty("entity", BuiltInRegistries.ENTITY_TYPE.getKey(((PotItem) item.get()).getEntityType()).toString());
+		special.add("model", renderer);
+		itemDefinition(item.getId().getPath(), special);
+
+		// the base model draws nothing, but is still asked for its particle texture, as vanilla's
+		// chest item's is (oak planks)
 		ItemModelBuilder builder = getBuilder(item.getId().toString())
-				.parent(new ModelFile.UncheckedModelFile("builtin/entity"));
+				.texture("particle", mcLoc("block/" + potParticle(item.getId().getPath())));
 		builder.transforms()
 				.transform(ItemDisplayContext.GUI)
 						.rotation(30, 225, 0).scale(0.625F).end()
@@ -427,7 +473,7 @@ public class ItemModelsProvider extends ItemModelProvider {
 	 * shows the foot, which is the half that lands where the player clicks.
 	 */
 	/** The whole table, both halves, not the one block the item's own model could show. */
-	public ItemModelBuilder slabTableItem(DeferredHolder<Block, Block> block, ResourceLocation left, ResourceLocation right) {
+	public ItemModelBuilder slabTableItem(DeferredHolder<Block, Block> block, Identifier left, Identifier right) {
 		return withExistingParent(block.getId().getPath(), modLoc("block/slab_table_item"))
 				.texture("left", left).texture("right", right);
 	}
@@ -447,7 +493,7 @@ public class ItemModelsProvider extends ItemModelProvider {
 		return withExistingParent(item.getId().getPath(), modLoc("block/" + item.getId().getPath()));
 	}
 
-	public ItemModelBuilder withExistingParent(DeferredHolder<Item, ? extends Item> item, ResourceLocation parent) {
+	public ItemModelBuilder withExistingParent(DeferredHolder<Item, ? extends Item> item, Identifier parent) {
 		return withExistingParent(item.getId().getPath(), parent);
 	}
 }

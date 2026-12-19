@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "dungeonblocks:square_deepslate_brick"
-  },
+  "ingredient": "dungeonblocks:square_deepslate_brick",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:square_deepslate_brick_stairs"
   }
 }

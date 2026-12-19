@@ -1,5 +1,8 @@
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,10 +41,10 @@ public class WaterloggedCubeBlock extends Block implements SimpleWaterloggedBloc
       return (BlockState)super.getStateForPlacement(context).setValue(WATERLOGGED, Waterlogging.placedInWater(context));
    }
 
-   public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor levelAccessor, BlockPos pos, BlockPos pos1) {
-      Waterlogging.tickWater(state, levelAccessor, pos);
+   public BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos pos1, BlockState newState, RandomSource random) {
+      Waterlogging.tickWater(state, levelAccessor, ticks, pos);
 
-      return super.updateShape(state, direction, newState, levelAccessor, pos, pos1);
+      return super.updateShape(state, levelAccessor, ticks, pos, direction, pos1, newState, random);
    }
 
    @Override

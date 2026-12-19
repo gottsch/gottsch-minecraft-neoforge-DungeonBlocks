@@ -20,7 +20,6 @@
 package mod.gottsch.forge.dungeonblocks.core.block;
 
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.ItemInteractionResult;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.ChainAnchorBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,7 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -67,7 +66,7 @@ import java.util.Map;
  * @author Mark Gottschling on 11/03/2026
  */
 public class ChainAnchorBlock extends Block implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty MIRRORED = BooleanProperty.create("mirrored");
 
     /** The longest chain, centre to centre. A design choice: nothing breaks past it. */
@@ -142,19 +141,19 @@ public class ChainAnchorBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = stack;
         if (!held.is(Items.SHEARS) || !player.getAbilities().mayBuild
                 || !(level.getBlockEntity(pos) instanceof ChainAnchorBlockEntity anchor) || !anchor.hasChains()) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             cutChains(level, pos, anchor);
             level.playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.0F, 0.8F);
             level.gameEvent(player, GameEvent.SHEAR, pos);
-            held.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            held.hurtAndBreak(1, player, hand);
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -162,7 +161,7 @@ public class ChainAnchorBlock extends Block implements EntityBlock {
      * item of the chain's size for each. A far end that is not loaded is left as it is, and drops its half of the chain
      * the next time it loads ({@link #tick}).
      */
-    private static void cutChains(Level level, BlockPos pos, ChainAnchorBlockEntity anchor) {
+    public static void cutChains(Level level, BlockPos pos, ChainAnchorBlockEntity anchor) {
         Map<ChainSize, Integer> chains = new EnumMap<>(ChainSize.class);
         BlockPos target = anchor.getTarget();
         if (target != null) {
@@ -215,13 +214,5 @@ public class ChainAnchorBlock extends Block implements EntityBlock {
         }
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock())) {
-            if (!level.isClientSide && level.getBlockEntity(pos) instanceof ChainAnchorBlockEntity anchor) {
-                cutChains(level, pos, anchor);
-            }
-            super.onRemove(state, level, pos, newState, moved);
-        }
-    }
+    
 }

@@ -19,7 +19,6 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
-import net.minecraft.world.ItemInteractionResult;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -164,12 +163,12 @@ public class CatacombNicheBlock extends HorizontalDirectionalBlock {
      * passes, so building against a niche still places the block.
      */
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player,
+    protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
         if (!player.getAbilities().mayBuild || !held.is(Items.SOUL_TORCH) || state.getValue(REMAINS) == Remains.SOUL_LAMP) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(REMAINS, Remains.SOUL_LAMP), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
@@ -177,7 +176,7 @@ public class CatacombNicheBlock extends HorizontalDirectionalBlock {
                 held.shrink(1);
             }
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /** An empty main hand: rearrange the remains, or take the torch back out of a lit lamp. */
@@ -188,7 +187,7 @@ public class CatacombNicheBlock extends HorizontalDirectionalBlock {
             return InteractionResult.PASS;
         }
         if (lit) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(REMAINS, Remains.EMPTY), Block.UPDATE_ALL);
                 level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.0F);
                 level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
@@ -196,15 +195,15 @@ public class CatacombNicheBlock extends HorizontalDirectionalBlock {
                     player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SOUL_TORCH));
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(REMAINS, state.getValue(REMAINS).next()), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.BONE_BLOCK_HIT, SoundSource.BLOCKS, 1.0F,
-                    0.8F + level.random.nextFloat() * 0.4F);
+                    0.8F + level.getRandom().nextFloat() * 0.4F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /** A broken lamp gives its torch back along with the niche. */

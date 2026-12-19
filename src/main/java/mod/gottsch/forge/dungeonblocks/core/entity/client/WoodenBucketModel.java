@@ -17,11 +17,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
-import mod.gottsch.forge.dungeonblocks.core.entity.BucketEntity;
-import mod.gottsch.forge.dungeonblocks.core.entity.PotEntity;
+
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -31,7 +28,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * A wooden tub bucket in six boxes, against {@code textures/entity/wooden_bucket.png}
@@ -45,15 +42,16 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 10/25/2026
  */
-public class WoodenBucketModel extends EntityModel<PotEntity> {
+public class WoodenBucketModel extends EntityModel<PotRenderState> {
 
 	public static final ModelLayerLocation LAYER_LOCATION =
-			new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "wooden_bucket"), "main");
+			new ModelLayerLocation(Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "wooden_bucket"), "main");
 
 	private final ModelPart bbMain;
 	private final ModelPart water;
 
 	public WoodenBucketModel(ModelPart root) {
+		super(root);
 		this.bbMain = root.getChild("bb_main");
 		this.water = root.getChild("water");
 	}
@@ -84,15 +82,9 @@ public class WoodenBucketModel extends EntityModel<PotEntity> {
 
 	/** Tipping empties it at once, so the water goes as soon as it starts over, not when it lands. */
 	@Override
-	public void setupAnim(PotEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks,
-			float netHeadYaw, float headPitch) {
-		this.water.visible = entity instanceof BucketEntity bucket ? bucket.isFilled() : !entity.isTumbled();
+	public void setupAnim(PotRenderState state) {
+		super.setupAnim(state);
+		this.water.visible = state.waterVisible;
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay,
-			int color) {
-		this.bbMain.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		this.water.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 }

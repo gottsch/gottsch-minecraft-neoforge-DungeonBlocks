@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "minecraft:cracked_stone_bricks"
-  },
+  "ingredient": "minecraft:cracked_stone_bricks",
   "result": {
     "count": 4,
     "id": "dungeonblocks:cracked_stone_bricks_quarter_facade_block"

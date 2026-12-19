@@ -17,6 +17,12 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.setup;
 
+import java.util.function.Supplier;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import mod.gottsch.forge.dungeonblocks.core.block.ModBlocks;
 import net.minecraft.core.particles.ParticleType;
@@ -42,6 +48,53 @@ public class Registration {
 	public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(BuiltInRegistries.PARTICLE_TYPE, DungeonBlocks.MOD_ID);
 	public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DungeonBlocks.MOD_ID);
 	public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, DungeonBlocks.MOD_ID);
+
+	/** The block being built while {@link #block} runs its factory; read by {@link #props} and the copies. */
+	private static final ThreadLocal<ResourceKey<Block>> BUILDING = new ThreadLocal<>();
+
+	/**
+	 * Registers a block. 26.1 needs a block's id in its {@link BlockBehaviour.Properties} before the block is built,
+	 * so the factory must make them with {@link #props}, {@link #copy} or {@link #legacyCopy}, which set the id of the
+	 * block being registered here.
+	 */
+	public static <B extends Block> DeferredHolder<Block, B> block(String name, Supplier<B> factory) {
+		return BLOCKS.register(name, id -> {
+			BUILDING.set(ResourceKey.create(Registries.BLOCK, id));
+			try {
+				return factory.get();
+			} finally {
+				BUILDING.remove();
+			}
+		});
+	}
+
+	/** {@code Properties.of()}, for the block {@link #block} is building. */
+	public static BlockBehaviour.Properties props() {
+		return BlockBehaviour.Properties.of().setId(building());
+	}
+
+	/** {@code Properties.ofFullCopy(block)}, for the block {@link #block} is building. */
+	public static BlockBehaviour.Properties copy(BlockBehaviour block) {
+		return BlockBehaviour.Properties.ofFullCopy(block).setId(building());
+	}
+
+	/** {@code Properties.ofLegacyCopy(block)}, for the block {@link #block} is building. */
+	public static BlockBehaviour.Properties legacyCopy(BlockBehaviour block) {
+		return BlockBehaviour.Properties.ofLegacyCopy(block).setId(building());
+	}
+
+	private static ResourceKey<Block> building() {
+		ResourceKey<Block> key = BUILDING.get();
+		if (key == null) {
+			throw new IllegalStateException("block Properties made outside Registration.block: the block would have no id");
+		}
+		return key;
+	}
+
+	/** {@code new Item.Properties()} for the item registered under this id. */
+	public static Item.Properties itemProps(Identifier id) {
+		return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id));
+	}
 
 	public static void registerBlocks(IEventBus bus) {
 		ModBlocks.registerTrimDecor();

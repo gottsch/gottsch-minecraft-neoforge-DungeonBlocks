@@ -17,10 +17,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
-import mod.gottsch.forge.dungeonblocks.core.entity.PotEntity;
+
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -30,7 +28,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Geometry exported from Blockbench ({@code RedFlask.bbmodel} / {@code RedFlask.java}): a squat
@@ -45,14 +43,15 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on Aug 11, 2026
  */
-public class RedFlaskModel extends EntityModel<PotEntity> {
+public class RedFlaskModel extends EntityModel<PotRenderState> {
 
 	public static final ModelLayerLocation LAYER_LOCATION =
-			new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "red_flask"), "main");
+			new ModelLayerLocation(Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "red_flask"), "main");
 
 	private final ModelPart bbMain;
 
 	public RedFlaskModel(ModelPart root) {
+		super(root);
 		this.bbMain = root.getChild("bb_main");
 	}
 
@@ -71,14 +70,4 @@ public class RedFlaskModel extends EntityModel<PotEntity> {
 		return LayerDefinition.create(mesh, 64, 64);
 	}
 
-	@Override
-	public void setupAnim(PotEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks,
-			float netHeadYaw, float headPitch) {
-		// no animation — decorative prop, not a mob
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		this.bbMain.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 }

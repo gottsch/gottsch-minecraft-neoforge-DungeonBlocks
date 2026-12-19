@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "dungeonblocks:ossuary_bricks"
-  },
+  "ingredient": "dungeonblocks:ossuary_bricks",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:square_ossuary_brick"
   }
 }

@@ -19,6 +19,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -114,15 +116,15 @@ public class OfferingBowlBlock extends Block implements SimpleWaterloggedBlock {
         if (!player.getMainHandItem().isEmpty() || !player.getAbilities().mayBuild) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             Contents next = state.getValue(CONTENTS).next(state.getValue(WATERLOGGED));
             level.setBlock(pos, state.setValue(CONTENTS, next), Block.UPDATE_ALL);
             level.playSound(null, pos, next == Contents.SOUL_FIRE ? SoundEvents.FLINTANDSTEEL_USE
                     : next == Contents.BLOOD ? SoundEvents.BUCKET_EMPTY : SoundEvents.FIRE_EXTINGUISH,
-                    SoundSource.BLOCKS, 0.6F, 0.8F + level.random.nextFloat() * 0.4F);
+                    SoundSource.BLOCKS, 0.6F, 0.8F + level.getRandom().nextFloat() * 0.4F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /** Water poured in puts a soul fire out. */
@@ -138,10 +140,9 @@ public class OfferingBowlBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighborPos) {
-        Waterlogging.tickWater(state, level, pos);
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+        Waterlogging.tickWater(state, level, ticks, pos);
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     @Override

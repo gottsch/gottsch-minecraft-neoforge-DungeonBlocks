@@ -42,7 +42,7 @@ STONE = {"side": "minecraft:block/chiseled_stone_bricks", "lid": "minecraft:bloc
          "effigy": "minecraft:block/polished_andesite"}
 IRON = {"body": "dungeonblocks:block/dark_iron"}
 CAGE = {"cage": "dungeonblocks:block/dark_iron", "bone": "minecraft:entity/skeleton/skeleton",
-        "chain": "minecraft:block/chain"}
+        "chain": "minecraft:block/iron_chain"}
 # the campfire's own 4x4 log texture: bark strip in rows 0-4, cut end at [0,4,4,8]
 FIREWOOD = {"log": "minecraft:block/campfire_log", "frame": "dungeonblocks:block/dark_iron"}
 RACK = {"frame": "dungeonblocks:block/dark_iron", "sword": "minecraft:item/iron_sword",
@@ -114,10 +114,12 @@ for n in range(5):
     JOBS.append(("firewood_rack", f"firewood_rack_{n}", FIREWOOD,
                  {"frame": (0, 0, 0), **{f"logs_{i}": (0, 0, 0) for i in range(1, n + 1)}}))
 # the block is the frame only: WeaponRackRenderer draws whatever is racked, from the block entity.
-# The item, which has no renderer, shows the `display` sword and axe (item sprites are on the
-# block atlas) so the icon reads as a weapon rack rather than an empty frame.
+# The item, which has no renderer, shows the `display` sword and axe so the icon reads as a weapon
+# rack rather than an empty frame. Since 26.1 item sprites are on their own atlas and one item model
+# may not use two atlases, so the weapons are a model of their own: the item draws the frame and
+# this one together (a minecraft:composite in ItemModelsProvider).
 JOBS.append(("weapon_rack", "weapon_rack", RACK, {"frame": (0, 0, 0)}))
-JOBS.append(("weapon_rack", "weapon_rack_item", RACK, {"frame": (0, 0, 0), "display": (0, 0, 0)}))
+JOBS.append(("weapon_rack", "weapon_rack_item_weapons", RACK, {"display": (0, 0, 0)}))
 
 # The projects below were scaffolded by tools/gen_bbmodels.py; the .bbmodel is the source all the same.
 # the bones are the lying Skeleton block's own warm bone textures
@@ -155,16 +157,16 @@ for pike, head in (("zombie_head_pike", "minecraft:entity/zombie/zombie"),
 # lit and unlit differ only in the candle texture: vanilla's lit candle has a glowing wick
 for lit, candle in (("", "candle"), ("_lit", "candle_lit")):
     JOBS.append(("chandelier", f"chandelier{lit}",
-                 {"iron": "dungeonblocks:block/dark_iron", "candle": f"minecraft:block/{candle}", "chain": "minecraft:block/chain"},
+                 {"iron": "dungeonblocks:block/dark_iron", "candle": f"minecraft:block/{candle}", "chain": "minecraft:block/iron_chain"},
                  {"frame": (0, 0, 0), "candles": (0, 0, 0)}))
     JOBS.append(("bone_chandelier", f"bone_chandelier{lit}",
-                 {**BONES, "candle": f"minecraft:block/{candle}", "chain": "minecraft:block/chain"},
+                 {**BONES, "candle": f"minecraft:block/{candle}", "chain": "minecraft:block/iron_chain"},
                  {"frame": (0, 0, 0), "candles": (0, 0, 0)}))
     JOBS.append(("medium_bone_chandelier", f"medium_bone_chandelier{lit}",
-                 {**BONES, "candle": f"minecraft:block/{candle}", "chain": "minecraft:block/chain"},
+                 {**BONES, "candle": f"minecraft:block/{candle}", "chain": "minecraft:block/iron_chain"},
                  {"frame": (0, 0, 0), "candles": (0, 0, 0)}))
     JOBS.append(("medium_chandelier", f"medium_chandelier{lit}",
-                 {"iron": "dungeonblocks:block/dark_iron", "candle": f"minecraft:block/{candle}", "chain": "minecraft:block/chain"},
+                 {"iron": "dungeonblocks:block/dark_iron", "candle": f"minecraft:block/{candle}", "chain": "minecraft:block/iron_chain"},
                  {"frame": (0, 0, 0), "candles": (0, 0, 0)}))
     # skull candles: plain and black wax, on the floor and on a wall bracket
     for name, wax in (("skull_candle", "candle"), ("black_skull_candle", "black_candle")):
@@ -192,23 +194,23 @@ STACKS.append(("huge_candle_item", {"wax": "dungeonblocks:block/huge_candle", "t
                two_block_display(0.45)))
 # chain fixtures: the manacles, meat hook and censer blocks' models, which SwingingChainRenderer also
 # draws in a swinging chain's bottom link when one is hung there.
-IRON_CHAIN = {"iron": "dungeonblocks:block/dark_iron", "chain": "minecraft:block/chain"}
+IRON_CHAIN = {"iron": "dungeonblocks:block/dark_iron", "chain": "minecraft:block/iron_chain"}
 JOBS.append(("chain_fixture_manacles", "chain_fixture_manacles", IRON_CHAIN, {"fixture": (0, 0, 0)}))
 # the shackles a hanging Skeleton Remains hangs from; SkeletonRemainsRenderer draws them
 JOBS.append(("skeleton_remains_shackles", "skeleton_remains_shackles",
-             {"iron": "dungeonblocks:block/dark_iron", "chain": "minecraft:block/chain"},
+             {"iron": "dungeonblocks:block/dark_iron", "chain": "minecraft:block/iron_chain"},
              {"shackles": (0, 0, 0)}))
 JOBS.append(("chain_fixture_meat_hook", "chain_fixture_meat_hook", {"iron": "dungeonblocks:block/dark_iron"},
              {"fixture": (0, 0, 0)}))
 for lit, ember in (("", "coal_block"), ("_lit", "magma")):
     JOBS.append(("chain_fixture_censer", f"chain_fixture_censer{lit}",
-                 {"metal": "dungeonblocks:block/dark_iron", "chain": "minecraft:block/chain",
+                 {"metal": "dungeonblocks:block/dark_iron", "chain": "minecraft:block/iron_chain",
                   "ember": f"minecraft:block/{ember}"}, {"fixture": (0, 0, 0)}))
 # the hanging oil lamp, unlit and lit (the wick's sprite)
 for lit in ("", "_lit"):
     JOBS.append(("hanging_oil_lamp", f"hanging_oil_lamp{lit}",
                  {"clay": "minecraft:block/terracotta", "iron": "dungeonblocks:block/dark_iron",
-                  "chain": "minecraft:block/chain", "wick": f"minecraft:block/candle{lit}"}, {"lamp": (0, 0, 0)}))
+                  "chain": "minecraft:block/iron_chain", "wick": f"minecraft:block/candle{lit}"}, {"lamp": (0, 0, 0)}))
 # the fire basket, one model per FIRE state; SwingingChainRenderer draws the unlit, lit and soul ones.
 # The logs glow with the campfire's own lit textures; embers are the glowing logs with no flames.
 for state, log, fire in (("", "campfire_log", None), ("_embers", "campfire_log_lit", None),
@@ -265,10 +267,10 @@ STACKS.append(("template_altar_item", {"body": "minecraft:block/polished_deepsla
 
 # the medium bone chandelier's item: the unlit model, which overhangs its block about half a block
 # on every side, shrunk to fit the slot
-STACKS.append(("medium_bone_chandelier_item", {**BONES, "candle": "minecraft:block/candle", "chain": "minecraft:block/chain"},
+STACKS.append(("medium_bone_chandelier_item", {**BONES, "candle": "minecraft:block/candle", "chain": "minecraft:block/iron_chain"},
                [("medium_bone_chandelier", {"frame": (0, 0, 0), "candles": (0, 0, 0)})], two_block_display(0.4)))
 STACKS.append(("medium_chandelier_item", {"iron": "dungeonblocks:block/dark_iron", "candle": "minecraft:block/candle",
-                                          "chain": "minecraft:block/chain"},
+                                          "chain": "minecraft:block/iron_chain"},
                [("medium_chandelier", {"frame": (0, 0, 0), "candles": (0, 0, 0)})], two_block_display(0.4)))
 
 # The large chandeliers are wider than a block model may be (-16..32), so each is SPLIT: every
@@ -279,8 +281,8 @@ STACKS.append(("medium_chandelier_item", {"iron": "dungeonblocks:block/dark_iron
 # more than 48 px long. All nine are always written, empty or not, so the
 # renderer can name them without a list. <name>.json is the block's own model: nothing but its
 # break particle, since the renderer draws the whole chandelier.
-LARGE_BONE = {**BONES, "chain": "minecraft:block/chain"}
-LARGE_IRON = {"iron": "dungeonblocks:block/dark_iron", "chain": "minecraft:block/chain"}
+LARGE_BONE = {**BONES, "chain": "minecraft:block/iron_chain"}
+LARGE_IRON = {"iron": "dungeonblocks:block/dark_iron", "chain": "minecraft:block/iron_chain"}
 LARGE_BONE_GROUPS = ["upper", "column", "lower", "candles"]
 LARGE_IRON_GROUPS = ["upper", "post", "lower", "struts", "candles"]
 SPLITS = []

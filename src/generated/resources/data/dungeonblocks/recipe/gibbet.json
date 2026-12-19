@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "minecraft:iron_bars"
-    },
-    "x": {
-      "item": "minecraft:bone_block"
-    }
+    "b": "minecraft:iron_bars",
+    "x": "minecraft:bone_block"
   },
   "pattern": [
     "bbb",
@@ -15,7 +11,6 @@
     "bbb"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:gibbet"
   }
 }

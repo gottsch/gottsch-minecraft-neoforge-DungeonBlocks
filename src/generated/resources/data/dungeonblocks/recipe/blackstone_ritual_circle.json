@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "item": "minecraft:polished_blackstone"
-    },
-    {
-      "item": "minecraft:bone_meal"
-    }
+    "minecraft:polished_blackstone",
+    "minecraft:bone_meal"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:blackstone_ritual_circle"
   }
 }

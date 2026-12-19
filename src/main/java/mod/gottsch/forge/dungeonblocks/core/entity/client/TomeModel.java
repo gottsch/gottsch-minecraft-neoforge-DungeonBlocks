@@ -17,8 +17,6 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import mod.gottsch.forge.dungeonblocks.core.entity.TomeVariant;
 import net.minecraft.client.model.Model;
@@ -29,8 +27,9 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 import java.util.Locale;
@@ -47,7 +46,19 @@ import java.util.Locale;
  * half is the same shapes mirrored into -x, and closes by turning half a turn over onto it.
  * Two loose pages, drawn only while they turn, sweep from the back pages over to the front ones.
  */
-public class TomeModel extends Model {
+public class TomeModel extends Model<TomeModel.State> {
+
+	/** What the tome renderer and model need of the entity each frame. */
+	public static class State extends EntityRenderState {
+		public float yaw;
+		public boolean upright;
+		/** 0 closed, 1 lying open. */
+		public float openness;
+		/** How far each loose page is through its turn, 0 to 1, or negative when at rest. */
+		public final float[] pageTurns = new float[2];
+		public TomeVariant variant = TomeVariant.values()[0];
+	}
+
 	private static final int LID = TomeVariant.Shape.LID;
 
 	private final TomeVariant.Shape shape;
@@ -56,7 +67,7 @@ public class TomeModel extends Model {
 	private final ModelPart[] turningPages;
 
 	public TomeModel(ModelPart root, TomeVariant.Shape shape) {
-		super(RenderType::entityCutout);
+		super(root, RenderTypes::entityCutoutCull);
 		this.shape = shape;
 		this.book = root.getChild("book");
 		this.front = this.book.getChild("front");
@@ -64,7 +75,7 @@ public class TomeModel extends Model {
 	}
 
 	public static ModelLayerLocation layer(TomeVariant.Shape shape) {
-		return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "tome"),
+		return new ModelLayerLocation(Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "tome"),
 				shape.name().toLowerCase(Locale.ROOT));
 	}
 
@@ -96,11 +107,12 @@ public class TomeModel extends Model {
 		return LayerDefinition.create(mesh, 64, textureHeight);
 	}
 
-	/**
-	 * @param openness  0 closed, 1 lying open
-	 * @param pageTurns how far each loose page is through its turn, 0 to 1, or negative when at rest
-	 */
-	public void setupAnim(float openness, float... pageTurns) {
+	/** Stood upright a tome shows closed, its pages at rest. */
+	@Override
+	public void setupAnim(State state) {
+		super.setupAnim(state);
+		float openness = state.upright ? 0.0F : state.openness;
+		float[] pageTurns = state.upright ? new float[] {-1.0F, -1.0F} : state.pageTurns;
 		// the hinge sits at the page tops, the lid's underside on the ground; closed, the book is
 		// centred on its cover, open on its spine
 		this.book.x = -this.shape.width / 2.0F * (1.0F - openness);
@@ -114,10 +126,5 @@ public class TomeModel extends Model {
 			// eased, so a page lifts quickly and settles slowly
 			this.turningPages[i].zRot = Mth.PI * (1.0F - (1.0F - turn) * (1.0F - turn));
 		}
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		this.book.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
 	}
 }

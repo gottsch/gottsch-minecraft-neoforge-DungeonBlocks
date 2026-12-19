@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "b": {
-      "item": "minecraft:iron_bars"
-    },
-    "i": {
-      "item": "minecraft:iron_ingot"
-    }
+    "b": "minecraft:iron_bars",
+    "i": "minecraft:iron_ingot"
   },
   "pattern": [
     "bib",

@@ -22,7 +22,7 @@ package mod.gottsch.forge.dungeonblocks.core.damage;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.level.Level;
@@ -35,19 +35,19 @@ import net.minecraft.world.level.Level;
 public final class ModDamageTypes {
     /** Spikes, and anything else sharpened that hurts to touch (the cheval-de-frise). */
     public static final ResourceKey<DamageType> SPIKES =
-            ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "spikes"));
+            ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "spikes"));
 
     /** A saw trap's blade. */
     public static final ResourceKey<DamageType> SAW =
-            ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "saw"));
+            ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "saw"));
 
     private ModDamageTypes() {}
 
     public static DamageSource spikes(Level level) {
-        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(SPIKES));
+        return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(SPIKES));
     }
 
     public static DamageSource saw(Level level) {
-        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(SAW));
+        return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(SAW));
     }
 }

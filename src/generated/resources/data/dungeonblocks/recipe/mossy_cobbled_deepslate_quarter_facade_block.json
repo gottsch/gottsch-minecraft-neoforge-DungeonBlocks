@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "dungeonblocks:mossy_cobbled_deepslate"
-  },
+  "ingredient": "dungeonblocks:mossy_cobbled_deepslate",
   "result": {
     "count": 4,
     "id": "dungeonblocks:mossy_cobbled_deepslate_quarter_facade_block"

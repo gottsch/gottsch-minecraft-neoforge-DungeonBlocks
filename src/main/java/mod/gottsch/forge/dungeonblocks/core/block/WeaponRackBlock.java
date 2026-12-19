@@ -19,7 +19,10 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
-import net.minecraft.world.ItemInteractionResult;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.mojang.serialization.MapCodec;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.WeaponRackBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -34,7 +37,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -105,9 +107,9 @@ public class WeaponRackBlock extends HorizontalDirectionalBlock implements Entit
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
     }
 
-    /** Swords and axes: anything tagged as one, or built on vanilla's sword or axe item. */
+    /** Swords and axes: anything tagged as one, or that sweeps like a sword or works as an axe. */
     public static boolean canRack(ItemStack stack) {
-        return !stack.isEmpty() && (isAxe(stack) || stack.is(ItemTags.SWORDS) || stack.getItem() instanceof SwordItem);
+        return !stack.isEmpty() && (isAxe(stack) || stack.is(ItemTags.SWORDS) || stack.canPerformAction(ItemAbilities.SWORD_SWEEP));
     }
 
     /** An axe is racked head-up; anything else hangs point-down by its guard, as a sword. */
@@ -144,15 +146,15 @@ public class WeaponRackBlock extends HorizontalDirectionalBlock implements Entit
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!canRack(held) || !(level.getBlockEntity(pos) instanceof WeaponRackBlockEntity rack)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         int slot = nearestSlot(rack, aimedSlot(state, pos, hit.getLocation()), true);
         if (slot < 0) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             player.awardStat(Stats.ITEM_USED.get(held.getItem()));
             rack.setItem(slot, held.split(1));
             // creative keeps its weapon, as it keeps a book put in a chiseled bookshelf
@@ -162,7 +164,7 @@ public class WeaponRackBlock extends HorizontalDirectionalBlock implements Entit
             level.playSound(null, pos, SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /** Taking a weapon down: main hand only, and empty, so the off hand never takes one. */
@@ -175,13 +177,13 @@ public class WeaponRackBlock extends HorizontalDirectionalBlock implements Entit
         if (slot < 0) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             player.setItemInHand(InteractionHand.MAIN_HAND, rack.getItem(slot));
             rack.setItem(slot, ItemStack.EMPTY);
             level.playSound(null, pos, SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -219,21 +221,12 @@ public class WeaponRackBlock extends HorizontalDirectionalBlock implements Entit
     }
 
     /** Breaking the rack drops what it holds, as a campfire drops what it is cooking. */
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock())) {
-            if (level.getBlockEntity(pos) instanceof WeaponRackBlockEntity rack) {
-                Containers.dropContents(level, pos, rack.getItems());
-            }
-            super.onRemove(state, level, pos, newState, moved);
-        }
-    }
+    
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighbourPos) {
-        Waterlogging.tickWater(state, level, pos);
-        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
+        Waterlogging.tickWater(state, level, ticks, pos);
+        return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbour, random);
     }
 
     @Override

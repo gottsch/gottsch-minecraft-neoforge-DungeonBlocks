@@ -17,8 +17,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import mod.gottsch.forge.dungeonblocks.core.entity.ScrollVariant;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -29,8 +28,9 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.resources.Identifier;
 
 /**
  * A scroll lying on a surface, in texels of its 64x32 texture - {@link ScrollRenderer} draws it at
@@ -42,9 +42,18 @@ import net.minecraft.resources.ResourceLocation;
  * behind it from its top edge, where a curled lip lies once it is open. The top of the sheet's art
  * is at the -z edge, so a scroll laid with +z toward the player reads the right way up to them.
  */
-public class ScrollModel extends Model {
+public class ScrollModel extends Model<ScrollModel.State> {
+
+	/** What the scroll renderer and model need of the entity each frame. */
+	public static class State extends EntityRenderState {
+		public float yaw;
+		/** 0 rolled up, 1 lying open. */
+		public float openness;
+		public ScrollVariant variant = ScrollVariant.values()[0];
+	}
+
 	public static final ModelLayerLocation LAYER_LOCATION =
-			new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "scroll"), "main");
+			new ModelLayerLocation(Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "scroll"), "main");
 
 	private static final float SHEET = 9.0F;
 	private static final float ROLL_RADIUS = 1.5F;
@@ -56,7 +65,7 @@ public class ScrollModel extends Model {
 	private final ModelPart tie;
 
 	public ScrollModel(ModelPart root) {
-		super(RenderType::entityCutout);
+		super(root, RenderTypes::entityCutoutCull);
 		this.scroll = root.getChild("scroll");
 		this.sheet = this.scroll.getChild("sheet");
 		this.lip = this.scroll.getChild("lip");
@@ -83,8 +92,10 @@ public class ScrollModel extends Model {
 		return LayerDefinition.create(mesh, 64, 32);
 	}
 
-	/** @param openness 0 rolled up, 1 lying open */
-	public void setupAnim(float openness) {
+	@Override
+	public void setupAnim(State state) {
+		super.setupAnim(state);
+		float openness = state.openness;
 		// the top edge stays put while it unrolls; rolled, the roll is centred, open, the sheet
 		this.scroll.z = -SHEET / 2.0F * openness;
 		this.sheet.visible = openness > 0.0F;
@@ -94,10 +105,5 @@ public class ScrollModel extends Model {
 		// rolling along the table rather than sliding: the distance over the radius
 		this.roll.xRot = SHEET * openness / ROLL_RADIUS;
 		this.tie.visible = openness <= 0.0F;
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		this.scroll.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
 	}
 }

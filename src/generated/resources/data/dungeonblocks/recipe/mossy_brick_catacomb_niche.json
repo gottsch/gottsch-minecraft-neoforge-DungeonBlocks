@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "item": "dungeonblocks:mossy_bricks"
-    },
-    {
-      "item": "minecraft:bone"
-    }
+    "dungeonblocks:mossy_bricks",
+    "minecraft:bone"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:mossy_brick_catacomb_niche"
   }
 }

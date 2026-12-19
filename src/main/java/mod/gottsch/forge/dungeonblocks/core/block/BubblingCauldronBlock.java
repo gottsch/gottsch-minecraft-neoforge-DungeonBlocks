@@ -20,7 +20,6 @@
 package mod.gottsch.forge.dungeonblocks.core.block;
 
 import net.minecraft.core.particles.ColorParticleOption;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -94,16 +93,16 @@ public class BubblingCauldronBlock extends Block {
 
     /** A dye of one of the brew colours turns the brew that colour. */
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = stack;
         BrewColor color = BrewColor.fromDye(held.getItem());
         if (color == null || !player.getAbilities().mayBuild) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         if (color == state.getValue(COLOR)) {
-            return ItemInteractionResult.CONSUME;
+            return InteractionResult.CONSUME;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(COLOR, color), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
@@ -111,7 +110,7 @@ public class BubblingCauldronBlock extends Block {
                 held.shrink(1);
             }
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

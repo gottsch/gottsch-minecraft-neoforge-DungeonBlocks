@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "minecraft:gilded_blackstone"
-  },
+  "ingredient": "minecraft:gilded_blackstone",
   "result": {
     "count": 4,
     "id": "dungeonblocks:gilded_blackstone_quarter_facade_block"

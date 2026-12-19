@@ -17,6 +17,11 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity;
 
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import mod.gottsch.forge.dungeonblocks.core.item.ModItems;
 import mod.gottsch.forge.dungeonblocks.core.item.TomeItem;
 import net.minecraft.core.particles.ParticleTypes;
@@ -136,7 +141,7 @@ public class TomeEntity extends Entity {
 
 	/** Other tomes lie on it; so can anything else, but it is only 3 px high. */
 	@Override
-	public boolean canBeCollidedWith() {
+	public boolean canBeCollidedWith(@Nullable Entity other) {
 		return true;
 	}
 
@@ -164,7 +169,7 @@ public class TomeEntity extends Entity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (this.level().isClientSide) {
+		if (this.level().isClientSide()) {
 			this.animate();
 			return;
 		}
@@ -206,7 +211,7 @@ public class TomeEntity extends Entity {
 	}
 
 	@Override
-	public InteractionResult interact(Player player, InteractionHand hand) {
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
 		ItemStack held = player.getItemInHand(hand);
 		if (held.getItem() instanceof TomeItem tome && !this.isOpen() && !this.isUpright()) {
 			// laid on top, turned a little, as a pile of books lies
@@ -216,13 +221,13 @@ public class TomeEntity extends Entity {
 		if (this.isUpright() || (!this.isOpen() && this.isCovered())) {
 			return InteractionResult.PASS;
 		}
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			this.setOpen(!this.isOpen());
 			this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
 					this.isOpen() ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1.0F, 1.0F);
 			this.gameEvent(GameEvent.BLOCK_CHANGE, player);
 		}
-		return InteractionResult.sidedSuccess(this.level().isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
@@ -232,13 +237,13 @@ public class TomeEntity extends Entity {
 
 	/** Any hit picks it up: it drops as its item, except to a player in creative. */
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (this.isInvulnerableTo(source) || this.isRemoved() || this.level().isClientSide) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (this.isInvulnerableToBase(source) || this.isRemoved()) {
 			return false;
 		}
 		boolean creative = source.getEntity() instanceof Player player && player.getAbilities().instabuild;
 		if (!creative) {
-			this.spawnAtLocation(this.getPickResult());
+			this.spawnAtLocation(level, this.getPickResult());
 		}
 		this.playSound(SoundEvents.BOOK_PUT, 1.0F, 1.0F);
 		this.gameEvent(GameEvent.ENTITY_DIE, source.getEntity());
@@ -252,16 +257,16 @@ public class TomeEntity extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.setVariant(TomeVariant.byId(compound.getString("Variant")));
-		this.setOpen(compound.getBoolean("Open"));
-		this.setUpright(compound.getBoolean("Upright"));
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setVariant(TomeVariant.byId(input.getStringOr("Variant", "")));
+		this.setOpen(input.getBooleanOr("Open", false));
+		this.setUpright(input.getBooleanOr("Upright", false));
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		compound.putString("Variant", this.getVariant().id());
-		compound.putBoolean("Open", this.isOpen());
-		compound.putBoolean("Upright", this.isUpright());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putString("Variant", this.getVariant().id());
+		output.putBoolean("Open", this.isOpen());
+		output.putBoolean("Upright", this.isUpright());
 	}
 }

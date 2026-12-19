@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "minecraft:chain"
-    },
-    "i": {
-      "item": "minecraft:iron_ingot"
-    },
-    "k": {
-      "tag": "minecraft:candles"
-    }
+    "c": "minecraft:iron_chain",
+    "i": "minecraft:iron_ingot",
+    "k": "#minecraft:candles"
   },
   "pattern": [
     " c ",
@@ -18,7 +12,6 @@
     "iii"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:chandelier"
   }
 }

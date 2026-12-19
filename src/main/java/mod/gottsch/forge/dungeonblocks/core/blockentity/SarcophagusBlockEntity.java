@@ -19,11 +19,13 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.blockentity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -69,10 +71,10 @@ public class SarcophagusBlockEntity extends BlockEntity {
     public float slide;
 
     @Nullable
-    private ResourceLocation lootTable;
+    private Identifier lootTable;
     private long lootTableSeed;
     @Nullable
-    private ResourceLocation guardian;
+    private Identifier guardian;
     private int lootWeight = 1;
     private int guardianWeight = 1;
     private int emptyWeight = 0;
@@ -102,7 +104,7 @@ public class SarcophagusBlockEntity extends BlockEntity {
     }
 
     @Nullable
-    public ResourceLocation getLootTable() {
+    public Identifier getLootTable() {
         return lootTable;
     }
 
@@ -111,7 +113,7 @@ public class SarcophagusBlockEntity extends BlockEntity {
     }
 
     @Nullable
-    public ResourceLocation getGuardian() {
+    public Identifier getGuardian() {
         return guardian;
     }
 
@@ -129,20 +131,20 @@ public class SarcophagusBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        lootTable = tag.contains("LootTable", Tag.TAG_STRING) ? ResourceLocation.tryParse(tag.getString("LootTable")) : null;
-        lootTableSeed = tag.getLong("LootTableSeed");
-        guardian = tag.contains("Guardian", Tag.TAG_STRING) ? ResourceLocation.tryParse(tag.getString("Guardian")) : null;
-        lootWeight = tag.contains("LootWeight", Tag.TAG_ANY_NUMERIC) ? tag.getInt("LootWeight") : 1;
-        guardianWeight = tag.contains("GuardianWeight", Tag.TAG_ANY_NUMERIC) ? tag.getInt("GuardianWeight") : 1;
-        emptyWeight = tag.contains("EmptyWeight", Tag.TAG_ANY_NUMERIC) ? tag.getInt("EmptyWeight") : 0;
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        lootTable = input.getString("LootTable").map(Identifier::tryParse).orElse(null);
+        lootTableSeed = input.getLongOr("LootTableSeed", 0L);
+        guardian = input.getString("Guardian").map(Identifier::tryParse).orElse(null);
+        lootWeight = input.getIntOr("LootWeight", 1);
+        guardianWeight = input.getIntOr("GuardianWeight", 1);
+        emptyWeight = input.getIntOr("EmptyWeight", 0);
     }
 
     /** Only what is set is written, so an empty tomb's data stays empty. */
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput tag) {
+        super.saveAdditional(tag);
         if (lootTable != null) {
             tag.putString("LootTable", lootTable.toString());
             if (lootTableSeed != 0L) {

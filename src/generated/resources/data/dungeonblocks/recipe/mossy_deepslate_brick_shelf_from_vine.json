@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "dungeonblocks:deepslate_brick_shelf"
-    },
-    {
-      "item": "minecraft:vine"
-    }
+    "dungeonblocks:deepslate_brick_shelf",
+    "minecraft:vine"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:mossy_deepslate_brick_shelf"
   }
 }

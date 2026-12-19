@@ -33,7 +33,7 @@ import mod.gottsch.forge.dungeonblocks.core.block.SkeletonBlock;
 import mod.gottsch.forge.dungeonblocks.core.block.SlabTableBlock;
 import mod.gottsch.forge.dungeonblocks.core.block.TapestryBlock;
 import net.minecraft.world.level.storage.loot.predicates.ExplosionCondition;
-import net.minecraft.advancements.critereon.StatePropertiesPredicate;
+import net.minecraft.advancements.criterion.StatePropertiesPredicate;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Block;

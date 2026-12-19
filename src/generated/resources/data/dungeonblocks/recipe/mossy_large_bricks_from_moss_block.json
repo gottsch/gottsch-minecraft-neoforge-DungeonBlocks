@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "item": "dungeonblocks:large_bricks"
-    },
-    {
-      "item": "minecraft:moss_block"
-    }
+    "dungeonblocks:large_bricks",
+    "minecraft:moss_block"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:mossy_large_bricks"
   }
 }

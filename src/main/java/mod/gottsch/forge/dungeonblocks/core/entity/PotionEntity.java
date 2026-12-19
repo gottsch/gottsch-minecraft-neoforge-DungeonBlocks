@@ -17,6 +17,10 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -126,18 +130,16 @@ public class PotionEntity extends PotEntity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.effectsTag = compound.contains("Effects", CompoundTag.TAG_COMPOUND)
-				? compound.getCompound("Effects").copy()
-				: null;
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.effectsTag = input.read("Effects", CompoundTag.CODEC).orElse(null);
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
 		if (this.effectsTag != null) {
-			compound.put("Effects", this.effectsTag.copy());
+			output.store("Effects", CompoundTag.CODEC, this.effectsTag.copy());
 		}
 	}
 }

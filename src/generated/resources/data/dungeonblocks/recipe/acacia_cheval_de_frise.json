@@ -2,18 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "l": {
-      "item": "minecraft:acacia_log"
-    },
-    "s": {
-      "item": "dungeonblocks:sharpened_acacia_log"
-    }
+    "l": "minecraft:acacia_log",
+    "s": "dungeonblocks:sharpened_acacia_log"
   },
   "pattern": [
     "sls"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:acacia_cheval_de_frise"
   }
 }

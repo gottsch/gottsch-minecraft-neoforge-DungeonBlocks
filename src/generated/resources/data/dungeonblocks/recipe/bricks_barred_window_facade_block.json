@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "dungeonblocks:bricks_barred_window_block"
-    }
+    "dungeonblocks:bricks_barred_window_block"
   ],
   "result": {
     "count": 2,

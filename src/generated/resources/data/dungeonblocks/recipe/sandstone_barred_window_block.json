@@ -2,20 +2,13 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:sandstone"
-    },
+    "minecraft:sandstone",
     [
-      {
-        "item": "dungeonblocks:dark_iron_grate"
-      },
-      {
-        "item": "dungeonblocks:dark_iron_heavy_trapdoor"
-      }
+      "dungeonblocks:dark_iron_grate",
+      "dungeonblocks:dark_iron_heavy_trapdoor"
     ]
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:sandstone_barred_window_block"
   }
 }

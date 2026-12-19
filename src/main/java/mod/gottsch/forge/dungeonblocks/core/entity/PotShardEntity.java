@@ -17,6 +17,11 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity;
 
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.InterpolationHandler;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -65,12 +70,8 @@ public class PotShardEntity extends Entity {
 	/** Advances only while airborne, so the renderer freezes the tumble once the shard settles. */
 	private int spinTicks;
 
-	private double lerpX;
-	private double lerpY;
-	private double lerpZ;
-	private float lerpYRot;
-	private float lerpXRot;
-	private int lerpSteps;
+	/** Moves the client's shard toward each position the server sends, over 3 ticks. */
+	private final InterpolationHandler interpolation = new InterpolationHandler(this, 3);
 
 	public PotShardEntity(EntityType<? extends PotShardEntity> type, Level level) {
 		super(type, level);
@@ -80,7 +81,7 @@ public class PotShardEntity extends Entity {
 		this(ModEntityTypes.POT_SHARD.get(), level);
 		this.setPos(x, y, z);
 		this.lifeTicks = MIN_LIFE_TICKS + this.random.nextInt(MAX_LIFE_TICKS - MIN_LIFE_TICKS + 1);
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			this.setVariant((byte) this.random.nextInt(VARIANTS));
 			this.setMaterial(material);
 		}
@@ -132,10 +133,8 @@ public class PotShardEntity extends Entity {
 			this.spinTicks++;
 		}
 
-		if (this.level().isClientSide) {
-			if (this.lerpSteps > 0) {
-				this.lerpPositionAndRotation();
-			}
+		if (this.level().isClientSide()) {
+			this.interpolation.interpolate();
 			return;
 		}
 
@@ -172,25 +171,14 @@ public class PotShardEntity extends Entity {
 	}
 
 	@Override
-	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-		this.lerpX = x;
-		this.lerpY = y;
-		this.lerpZ = z;
-		this.lerpYRot = yRot;
-		this.lerpXRot = xRot;
-		this.lerpSteps = 3;
+	public InterpolationHandler getInterpolation() {
+		return this.interpolation;
 	}
 
-	private void lerpPositionAndRotation() {
-		double newX = this.getX() + (this.lerpX - this.getX()) / this.lerpSteps;
-		double newY = this.getY() + (this.lerpY - this.getY()) / this.lerpSteps;
-		double newZ = this.getZ() + (this.lerpZ - this.getZ()) / this.lerpSteps;
-		double yRotDelta = Mth.wrapDegrees(this.lerpYRot - this.getYRot());
-		float newYRot = (float) (this.getYRot() + yRotDelta / this.lerpSteps);
-		float newXRot = (float) (this.getXRot() + (this.lerpXRot - this.getXRot()) / this.lerpSteps);
-		this.lerpSteps--;
-		this.setPos(newX, newY, newZ);
-		this.setRot(newYRot, newXRot);
+	/** Debris: nothing hurts it, it just fades. */
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		return false;
 	}
 
 	@Override
@@ -204,18 +192,18 @@ public class PotShardEntity extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.lifeTicks = compound.getInt("Life");
-		this.setVariant(compound.getByte("Variant"));
-		this.setMaterial(PotMaterial.byOrdinal(compound.getByte("Material")));
-		this.entityData.set(DATA_LANDED, compound.getBoolean("Landed"));
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.lifeTicks = input.getIntOr("Life", 0);
+		this.setVariant(input.getByteOr("Variant", (byte) 0));
+		this.setMaterial(PotMaterial.byOrdinal(input.getByteOr("Material", (byte) 0)));
+		this.entityData.set(DATA_LANDED, input.getBooleanOr("Landed", false));
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		compound.putInt("Life", this.lifeTicks);
-		compound.putByte("Variant", (byte) this.getVariant());
-		compound.putByte("Material", (byte) this.getMaterial().ordinal());
-		compound.putBoolean("Landed", this.isLanded());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putInt("Life", this.lifeTicks);
+		output.putByte("Variant", (byte) this.getVariant());
+		output.putByte("Material", (byte) this.getMaterial().ordinal());
+		output.putBoolean("Landed", this.isLanded());
 	}
 }

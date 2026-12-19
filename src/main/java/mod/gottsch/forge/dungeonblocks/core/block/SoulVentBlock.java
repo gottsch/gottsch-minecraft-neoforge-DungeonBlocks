@@ -19,8 +19,9 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.ItemInteractionResult;
 import mod.gottsch.forge.dungeonblocks.core.particle.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -91,38 +92,38 @@ public class SoulVentBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = stack;
         if (!player.getAbilities().mayBuild) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         boolean lit = state.getValue(LIT);
-        if (lit && held.canPerformAction(ItemAbilities.SHOVEL_DIG)) {
-            if (!level.isClientSide) {
+        if (lit && held.canPerformAction(ItemAbilities.SHOVEL_DOUSE)) {
+            if (!level.isClientSide()) {
                 douse(state, level, pos);
                 level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
-                held.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                held.hurtAndBreak(1, player, hand);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         if (!lit && !state.getValue(WATERLOGGED)
                 && (held.is(Items.FLINT_AND_STEEL) || held.is(Items.FIRE_CHARGE) || held.is(Items.SOUL_TORCH))) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_ALL);
                 level.playSound(null, pos, held.is(Items.FIRE_CHARGE) ? SoundEvents.FIRECHARGE_USE
                         : held.is(Items.SOUL_TORCH) ? SoundEvents.SOUL_ESCAPE.value() : SoundEvents.FLINTANDSTEEL_USE,
                         SoundSource.BLOCKS, 1.0F, 1.0F);
                 level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
                 if (held.is(Items.FLINT_AND_STEEL)) {
-                    held.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                    held.hurtAndBreak(1, player, hand);
                 } else if (!player.getAbilities().instabuild) {
                     // the soul torch is spent lighting it, as a fire charge is
                     held.shrink(1);
                 }
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     private static void douse(BlockState state, LevelAccessor level, BlockPos pos) {
@@ -167,9 +168,9 @@ public class SoulVentBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
-        Waterlogging.tickWater(state, level, pos);
-        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
+        Waterlogging.tickWater(state, level, ticks, pos);
+        return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbour, random);
     }
 
     @Override
@@ -178,7 +179,7 @@ public class SoulVentBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    public boolean propagatesSkylightDown(BlockState state, BlockGetter getter, BlockPos pos) {
+    public boolean propagatesSkylightDown(BlockState state) {
         return false;
     }
 }

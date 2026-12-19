@@ -3,11 +3,8 @@
   "category": "blocks",
   "cookingtime": 200,
   "experience": 0.1,
-  "ingredient": {
-    "item": "dungeonblocks:flagstones"
-  },
+  "ingredient": "dungeonblocks:flagstones",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:cracked_flagstones"
   }
 }

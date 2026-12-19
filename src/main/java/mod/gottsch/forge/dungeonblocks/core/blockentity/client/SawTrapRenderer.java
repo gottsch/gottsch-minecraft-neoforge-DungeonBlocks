@@ -19,29 +19,31 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.blockentity.client;
 
-import net.minecraft.world.phys.AABB;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import mod.gottsch.forge.dungeonblocks.core.block.SawTrapBlock;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.SawTrapBlockEntity;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Draws a saw trap's blade: rising fast out of the slot when RAISED turns true, sinking slower when
@@ -55,8 +57,9 @@ import net.neoforged.neoforge.client.model.data.ModelData;
  *
  * @author Mark Gottschling on 11/05/2026
  */
-public class SawTrapRenderer implements BlockEntityRenderer<SawTrapBlockEntity> {
-    public static final ModelResourceLocation BLADE = ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/saw_blade"));
+public class SawTrapRenderer implements BlockEntityRenderer<SawTrapBlockEntity, SawTrapRenderer.State> {
+    public static final Identifier BLADE = Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/saw_blade");
+
     /** Ticks for the blade to come up: a snap. */
     private static final float RISE_TICKS = 3F;
     /** Ticks for it to sink back. */
@@ -66,15 +69,29 @@ public class SawTrapRenderer implements BlockEntityRenderer<SawTrapBlockEntity> 
     private static final float UP = 9F / 16F;
     /** Degrees the blade turns per tick. */
     private static final float SPIN = 36F;
-    private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
-            Direction.WEST, Direction.EAST, null};
 
     public SawTrapRenderer(BlockEntityRendererProvider.Context context) {
     }
 
+    /** What submit needs: how far up the blade is, which way it runs, its spin and its light. */
+    public static class State extends BlockEntityRenderState {
+        float raise;
+        boolean alongX;
+        double now;
+        int lit;
+        CardinalLighting lighting = CardinalLighting.DEFAULT;
+    }
+
     @Override
-    public void render(SawTrapBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers,
-                       int light, int overlay) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(SawTrapBlockEntity be, State out, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(be, out, partialTick, camera, breakProgress);
+        out.raise = 0F;
         BlockState state = be.getBlockState();
         if (be.getLevel() == null || !(state.getBlock() instanceof SawTrapBlock)) {
             return;
@@ -93,32 +110,33 @@ public class SawTrapRenderer implements BlockEntityRenderer<SawTrapBlockEntity> 
         float t = Mth.clamp((float) ((now - be.moveStart) / (raised ? RISE_TICKS : SINK_TICKS)), 0F, 1F);
         float eased = raised ? 1F - (1F - t) * (1F - t) : t * t * (3F - 2F * t);
         be.raise = Mth.lerp(eased, be.raiseFrom, raised ? 1F : 0F);
-        if (be.raise <= 0F) {
+
+        out.raise = be.raise;
+        out.now = now;
+        out.alongX = state.getValue(SawTrapBlock.AXIS) == Direction.Axis.X;
+        out.lit = LevelRenderer.getLightCoords(be.getLevel(), be.getBlockPos().above());
+        out.lighting = ((ClientLevel) be.getLevel()).cardinalLighting();
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.raise <= 0F) {
             return;
         }
-
-        int lit = LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().above());
-        boolean alongX = state.getValue(SawTrapBlock.AXIS) == Direction.Axis.X;
-        BakedModel blade = Minecraft.getInstance().getModelManager().getModel(BLADE);
         pose.pushPose();
-        if (alongX) {
+        if (state.alongX) {
             pose.translate(0.5, 0, 0.5);
             pose.mulPose(Axis.YP.rotationDegrees(-90F));
             pose.translate(-0.5, 0, -0.5);
         }
-        pose.translate(0, Mth.lerp(be.raise, DOWN, UP), 0);
+        pose.translate(0, Mth.lerp(state.raise, DOWN, UP), 0);
         pose.translate(0.5, 0.5, 0.5);
-        pose.mulPose(Axis.XP.rotationDegrees((float) ((now * SPIN) % 360.0)));
+        pose.mulPose(Axis.XP.rotationDegrees((float) ((state.now * SPIN) % 360.0)));
         pose.translate(-0.5, -0.5, -0.5);
-        VertexConsumer consumer = buffers.getBuffer(RenderType.cutout());
-        RandomSource random = RandomSource.create(42L);
-        Rotation turn = alongX ? Rotation.CLOCKWISE_90 : Rotation.NONE;
-        for (Direction side : SIDES) {
-            for (BakedQuad quad : blade.getQuads(state, side, random, ModelData.EMPTY, RenderType.cutout())) {
-                float shade = be.getLevel().getShade(turn.rotate(quad.getDirection()), quad.isShade());
-                consumer.putBulkData(pose.last(), quad, shade, shade, shade, 1F, lit, overlay);
-            }
-        }
+        Rotation turn = state.alongX ? Rotation.CLOCKWISE_90 : Rotation.NONE;
+        QuadCollection blade = StandaloneModels.get(BLADE);
+        collector.submitCustomGeometry(pose, RenderTypes.cutoutMovingBlock(), (p, buffer) ->
+                StandaloneModels.draw(p, buffer, blade, state.lighting, turn, state.lit, OverlayTexture.NO_OVERLAY));
         pose.popPose();
     }
 

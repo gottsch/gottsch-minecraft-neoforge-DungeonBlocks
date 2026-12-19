@@ -1,11 +1,19 @@
-# Changelog for DungeonBlocks (Neoforge 1.21.1)
+# Changelog for DungeonBlocks (NeoForge 26.1.2)
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.2.0] - Unreleased
+## [3.2.0] (Minecraft 26.1.2) - Unreleased
+
+Port of 3.2.0 from NeoForge 1.21.1 to NeoForge 26.1.2 (Java 25). Every block, prop, pot, tome, scroll, trap and chain works as it does on 1.21.1, and worlds from 1.21.1 open with their Dungeon Blocks blocks, block entities and entities in place. Needs Gottsch Core 2.10.0.
+
+### ⚙️ Changed
+- Resource packs: chains use vanilla's renamed `minecraft:block/iron_chain` and `minecraft:item/iron_chain` textures. The Weapon Rack's item is now two models, `weapon_rack` and `weapon_rack_item_weapons`, joined in its item definition, since 26.1 keeps item and block sprites on separate atlases.
+- Datapacks: recipes are written the 26.1 way (ingredients as `"#tag"` or `"namespace:item"`).
+
+## [3.2.0] (Minecraft 1.21.1) - Unreleased
 
 ### Added
 

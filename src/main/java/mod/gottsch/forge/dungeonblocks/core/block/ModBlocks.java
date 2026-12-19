@@ -68,7 +68,7 @@ public class ModBlocks {
     public static final List<DeferredHolder<Block, ? extends Block>> STONE_BLOCKS = new ArrayList<>();
 
     private static <B extends Block> DeferredHolder<Block, B> stone(String id, Supplier<B> block) {
-        DeferredHolder<Block, B> registered = Registration.BLOCKS.register(id, block);
+        DeferredHolder<Block, B> registered = Registration.block(id, block);
         STONE_BLOCKS.add(registered);
         return registered;
     }
@@ -80,7 +80,7 @@ public class ModBlocks {
     // ------------------------------------------------------------------
 
     private static Properties copperGrateProperties() {
-        return Properties.of().strength(3.0F, 6.0F).sound(SoundType.COPPER).mapColor(MapColor.WARPED_STEM).noOcclusion()
+        return Registration.props().strength(3.0F, 6.0F).sound(SoundType.COPPER).mapColor(MapColor.WARPED_STEM).noOcclusion()
                 .requiresCorrectToolForDrops().isValidSpawn((a, b, c, d) -> false).isRedstoneConductor((a, b, c) -> false)
                 .isSuffocating((a, b, c) -> false).isViewBlocking((a, b, c) -> false);
     }
@@ -96,9 +96,9 @@ public class ModBlocks {
     }
 
     // wall sconce
-    public static final DeferredHolder<Block, Block> TORCH_SCONCE = Registration.BLOCKS.register("torch_sconce_block",
-            () -> new TorchSconceBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)
-                    .noCollission().lightLevel((light) -> {
+    public static final DeferredHolder<Block, Block> TORCH_SCONCE = Registration.block("torch_sconce_block",
+            () -> new TorchSconceBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)
+                    .noCollision().lightLevel((light) -> {
                         return 14;
                     }).sound(SoundType.WOOD)));
 
@@ -116,24 +116,24 @@ public class ModBlocks {
     // branch, so the same 8 ticks is reached from the block side instead: 0.4 hardness, no tool
     // requirement, and SWORD_EFFICIENT (1.5F for swords) = 1.5 / 0.4 / 30. Anything else takes
     // 12 ticks, which keeps a decorative block removable without a specific tool in hand.
-    private static final Supplier<Properties> ANGLE_COBWEB_PROPS = () -> Properties.of()
+    private static final Supplier<Properties> ANGLE_COBWEB_PROPS = () -> Registration.props()
             .mapColor(Blocks.COBWEB.defaultMapColor())
             .sound(Blocks.COBWEB.defaultBlockState().getSoundType())
-            .noCollission()
+            .noCollision()
             .strength(0.4F)
             .pushReaction(PushReaction.DESTROY);
 
-    public static final DeferredHolder<Block, Block> ANGLE_COBWEB_1 = Registration.BLOCKS.register("angle_cobweb_1",
+    public static final DeferredHolder<Block, Block> ANGLE_COBWEB_1 = Registration.block("angle_cobweb_1",
             () -> new AngleCobwebBlock(ANGLE_COBWEB_PROPS.get()));
-    public static final DeferredHolder<Block, Block> ANGLE_COBWEB_2 = Registration.BLOCKS.register("angle_cobweb_2",
+    public static final DeferredHolder<Block, Block> ANGLE_COBWEB_2 = Registration.block("angle_cobweb_2",
             () -> new AngleCobwebBlock(ANGLE_COBWEB_PROPS.get()));
 
-    public static final DeferredHolder<Block, Block> CANDLE_SCONCE = Registration.BLOCKS.register("candle_sconce_block",
-            () -> new SconceBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F).noOcclusion().lightLevel(SconceBlock.LIGHT_EMISSION)));
-    public static final DeferredHolder<Block, Block> DUNGEON_LANTERN = Registration.BLOCKS.register("dungeon_lantern", () -> new DungeonLanternBlock(Properties.of().mapColor(MapColor.METAL)
+    public static final DeferredHolder<Block, Block> CANDLE_SCONCE = Registration.block("candle_sconce_block",
+            () -> new SconceBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F).noOcclusion().lightLevel(SconceBlock.LIGHT_EMISSION)));
+    public static final DeferredHolder<Block, Block> DUNGEON_LANTERN = Registration.block("dungeon_lantern", () -> new DungeonLanternBlock(Registration.props().mapColor(MapColor.METAL)
             .forceSolidOn().requiresCorrectToolForDrops().strength(3.5F).sound(SoundType.LANTERN).lightLevel(DungeonLanternBlock.LIGHT_EMISSION).noOcclusion().pushReaction(PushReaction.DESTROY)));
 
-    public static final DeferredHolder<Block, Block> BRAZIER = Registration.BLOCKS.register("brazier_block", () -> new BrazierBlock(Properties.of().mapColor(MapColor.METAL)
+    public static final DeferredHolder<Block, Block> BRAZIER = Registration.block("brazier_block", () -> new BrazierBlock(Registration.props().mapColor(MapColor.METAL)
             .forceSolidOn().strength(3.5F).sound(SoundType.METAL).lightLevel(BrazierBlock.LIGHT_EMISSION).noOcclusion()));
 
     // ------------------------------------------------------------------
@@ -145,7 +145,7 @@ public class ModBlocks {
     // ------------------------------------------------------------------
     private static DeferredHolder<Block, Block> slabTable(String id, Block propsFrom) {
         return stone(id, () -> new SlabTableBlock(
-                Properties.ofFullCopy(propsFrom).noOcclusion().pushReaction(PushReaction.DESTROY)));
+                Registration.copy(propsFrom).noOcclusion().pushReaction(PushReaction.DESTROY)));
     }
 
     public static final DeferredHolder<Block, Block> STONE_SLAB_TABLE = slabTable("stone_slab_table", Blocks.STONE);
@@ -160,8 +160,8 @@ public class ModBlocks {
     // rust is only the texture (tools/gen_rusted_dark_iron_textures.py).
     public static final AgedIronFamily DARK_IRON_GRATES = AgedIronFamily.register("dark_iron_grate", AgedIronFamily.ALL_AGES,
             age -> age == AgedIronFamily.Age.PLAIN
-                    ? Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F).noOcclusion()
-                    : Properties.ofFullCopy(ModBlocks.DARK_IRON_GRATES.get(AgedIronFamily.Age.PLAIN).get()),
+                    ? Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F).noOcclusion()
+                    : Registration.copy(ModBlocks.DARK_IRON_GRATES.get(AgedIronFamily.Age.PLAIN).get()),
             HeavyGrateBlock::new);
 
     // Copper families: 4 weathering ages plus a waxed twin of each (CopperFamily). Properties are
@@ -183,31 +183,31 @@ public class ModBlocks {
     // dark iron heavy trapdoors in their rust stages - see the dark iron grates above
     public static final AgedIronFamily DARK_IRON_HEAVY_TRAPDOORS = AgedIronFamily.register("dark_iron_heavy_trapdoor", AgedIronFamily.ALL_AGES,
             age -> age == AgedIronFamily.Age.PLAIN
-                    ? Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F).noOcclusion()
-                    : Properties.ofFullCopy(ModBlocks.DARK_IRON_HEAVY_TRAPDOORS.get(AgedIronFamily.Age.PLAIN).get()),
+                    ? Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F).noOcclusion()
+                    : Registration.copy(ModBlocks.DARK_IRON_HEAVY_TRAPDOORS.get(AgedIronFamily.Age.PLAIN).get()),
             HeavyTrapDoorBlock::new);
     public static final CopperFamily COPPER_HEAVY_TRAPDOORS = CopperFamily.register("copper_heavy_trapdoor",
             COPPER_TRAPDOORS::props, WeatheringHeavyTrapDoorBlock::new, COPPER_TRAPDOORS::props, HeavyTrapDoorBlock::new);
 
     public static final DeferredHolder<Block, Block> SQUARE_STONE_BRICK = stone("square_stone_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.STONE_BRICKS));
     });
     // A floor of irregular flagstones, a pattern three blocks square whose stones cross block edges:
     // each block shows the TILE its position picks. Stone bricks' properties.
     public static final DeferredHolder<Block, Block> FLAGSTONES = stone("flagstones",
-            () -> new StackedPatternTileBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS)));
+            () -> new StackedPatternTileBlock(Registration.copy(Blocks.STONE_BRICKS)));
     // its weathered twins, the same pattern with the same TILE, so a weathering rule can swap them
     public static final DeferredHolder<Block, Block> CRACKED_FLAGSTONES = stone("cracked_flagstones",
-            () -> new StackedPatternTileBlock(Properties.ofFullCopy(Blocks.CRACKED_STONE_BRICKS)));
+            () -> new StackedPatternTileBlock(Registration.copy(Blocks.CRACKED_STONE_BRICKS)));
 
     // Saw traps: a floor block with a circular saw inside that rises, after a click and a short delay,
     // to cut whatever stands on it. Only a slot across the top gives it away. Drawn by SawTrapRenderer.
     public static final List<DeferredHolder<Block, ? extends SawTrapBlock>> SAW_TRAPS = new ArrayList<>();
     public static final DeferredHolder<Block, SawTrapBlock> STONE_BRICK_SAW_TRAP = sawTrap("stone_brick",
-            () -> new SawTrapBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS)));
+            () -> new SawTrapBlock(Registration.copy(Blocks.STONE_BRICKS)));
     // the grave slab one keeps the pavement's TILE and LAYER, so it shows the floor's own slice
     public static final DeferredHolder<Block, SawTrapBlock> GRAVE_SLAB_SAW_TRAP = sawTrap("grave_slab",
-            () -> new PatternSawTrapBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS)));
+            () -> new PatternSawTrapBlock(Registration.copy(Blocks.STONE_BRICKS)));
 
     private static DeferredHolder<Block, SawTrapBlock> sawTrap(String stone, Supplier<SawTrapBlock> block) {
         DeferredHolder<Block, SawTrapBlock> trap = stone(stone + "_saw_trap", block);
@@ -215,37 +215,37 @@ public class ModBlocks {
         return trap;
     }
     public static final DeferredHolder<Block, Block> MOSSY_FLAGSTONES = stone("mossy_flagstones",
-            () -> new StackedPatternTileBlock(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS)));
+            () -> new StackedPatternTileBlock(Registration.copy(Blocks.MOSSY_STONE_BRICKS)));
     // A floor of small setts laid in overlapping arcs, fan paving, on the same three-block pattern
     // as the flagstones: the arcs cross block edges, and bulge toward FACING, any of four ways.
     // Cobblestone's properties.
     public static final DeferredHolder<Block, Block> FAN_COBBLES = stone("fan_cobbles",
-            () -> new FacingPatternTileBlock(Properties.ofFullCopy(Blocks.COBBLESTONE)));
+            () -> new FacingPatternTileBlock(Registration.copy(Blocks.COBBLESTONE)));
     // its mossy twin, the same setts with the same TILE and FACING, so a rule can swap them
     public static final DeferredHolder<Block, Block> MOSSY_FAN_COBBLES = stone("mossy_fan_cobbles",
-            () -> new FacingPatternTileBlock(Properties.ofFullCopy(Blocks.MOSSY_COBBLESTONE)));
+            () -> new FacingPatternTileBlock(Registration.copy(Blocks.MOSSY_COBBLESTONE)));
     // A floor of squared sandstone blocks laid in courses, on the same three-block pattern: the
     // joints cross block edges, and the courses run across FACING, so either way. Cut sandstone's
     // properties.
     public static final DeferredHolder<Block, Block> SANDSTONE_ASHLAR = stone("sandstone_ashlar",
-            () -> new FacingPatternTileBlock(Properties.ofFullCopy(Blocks.CUT_SANDSTONE)));
+            () -> new FacingPatternTileBlock(Registration.copy(Blocks.CUT_SANDSTONE)));
     // its aged twin, sand blown into the joints, the same stones with the same TILE and FACING, so
     // a rule can swap them
     public static final DeferredHolder<Block, Block> DRIFTED_SANDSTONE_ASHLAR = stone("drifted_sandstone_ashlar",
-            () -> new FacingPatternTileBlock(Properties.ofFullCopy(Blocks.CUT_SANDSTONE)));
+            () -> new FacingPatternTileBlock(Registration.copy(Blocks.CUT_SANDSTONE)));
     // A ritual circle chalked on a slab of polished deepslate or blackstone, three blocks across:
     // kept where its author drew it by structures, which only turn it (RitualCircleBlock).
     public static final DeferredHolder<Block, Block> DEEPSLATE_RITUAL_CIRCLE = stone("deepslate_ritual_circle",
-            () -> new RitualCircleBlock(Properties.ofFullCopy(Blocks.POLISHED_DEEPSLATE)));
+            () -> new RitualCircleBlock(Registration.copy(Blocks.POLISHED_DEEPSLATE)));
     public static final DeferredHolder<Block, Block> BLACKSTONE_RITUAL_CIRCLE = stone("blackstone_ritual_circle",
-            () -> new RitualCircleBlock(Properties.ofFullCopy(Blocks.POLISHED_BLACKSTONE)));
+            () -> new RitualCircleBlock(Registration.copy(Blocks.POLISHED_BLACKSTONE)));
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_STONE_BRICK = stone("mossy_square_stone_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.MOSSY_STONE_BRICKS));
     });
     // square_mud_brick is square_stone_brick's texture remapped onto the vanilla mud brick
     // palette, so its properties come from MUD_BRICKS rather than STONE_BRICKS.
     public static final DeferredHolder<Block, Block> SQUARE_MUD_BRICK = stone("square_mud_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MUD_BRICKS));
+        return new Block(Registration.copy(Blocks.MUD_BRICKS));
     });
 
     // ------------------------------------------------------------------
@@ -256,136 +256,136 @@ public class ModBlocks {
     // them for a pickaxe.
     // ------------------------------------------------------------------
     public static final DeferredHolder<Block, StairBlock> SQUARE_STONE_BRICK_STAIRS = stone("square_stone_brick_stairs", () -> {
-        return new StairBlock(SQUARE_STONE_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.STONE_BRICK_STAIRS));
+        return new StairBlock(SQUARE_STONE_BRICK.get().defaultBlockState(), Registration.copy(Blocks.STONE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, StairBlock> SQUARE_MUD_BRICK_STAIRS = stone("square_mud_brick_stairs", () -> {
-        return new StairBlock(SQUARE_MUD_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.MUD_BRICK_STAIRS));
+        return new StairBlock(SQUARE_MUD_BRICK.get().defaultBlockState(), Registration.copy(Blocks.MUD_BRICK_STAIRS));
     });
     // The mossy counterpart of SQUARE_STONE_BRICK_STAIRS; Dungeons2's weathering rules age square stone
     // brick stairs into it. Follows MOSSY_LARGE_BRICK_STAIRS -- mossy stone brick stairs' properties
     // over the mossy full block's state, and the mossy full block's texture.
     public static final DeferredHolder<Block, StairBlock> MOSSY_SQUARE_STONE_BRICK_STAIRS = stone("mossy_square_stone_brick_stairs", () -> {
-        return new StairBlock(MOSSY_SQUARE_STONE_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_STAIRS));
+        return new StairBlock(MOSSY_SQUARE_STONE_BRICK.get().defaultBlockState(), Registration.copy(Blocks.MOSSY_STONE_BRICK_STAIRS));
     });
 
     // Square stone brick slabs - the mod's first SlabBlock. A double slab drops two items, which
     // the blanket dropSelf in ModBlockLootTables would not do; see the SlabBlock branch there.
     public static final DeferredHolder<Block, SlabBlock> SQUARE_STONE_BRICK_SLAB = stone("square_stone_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.STONE_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.STONE_BRICK_SLAB));
     });
     public static final DeferredHolder<Block, SlabBlock> MOSSY_SQUARE_STONE_BRICK_SLAB = stone("mossy_square_stone_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.MOSSY_STONE_BRICK_SLAB));
     });
 
     public static final DeferredHolder<Block, Block> SQUARE_STONE_BRICK_FACADE_BLOCK = stone("square_stone_brick_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS), DecorType.FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.STONE_BRICKS), DecorType.FACADE);
     });
     public static final DeferredHolder<Block, Block> SQUARE_MUD_BRICK_FACADE_BLOCK = stone("square_mud_brick_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.MUD_BRICKS), DecorType.FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.MUD_BRICKS), DecorType.FACADE);
     });
     public static final DeferredHolder<Block, Block> SQUARE_STONE_BRICK_QUARTER_FACADE_BLOCK = stone("square_stone_brick_quarter_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS), DecorType.QUARTER_FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.STONE_BRICKS), DecorType.QUARTER_FACADE);
     });
     public static final DeferredHolder<Block, Block> SQUARE_MUD_BRICK_QUARTER_FACADE_BLOCK = stone("square_mud_brick_quarter_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.MUD_BRICKS), DecorType.QUARTER_FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.MUD_BRICKS), DecorType.QUARTER_FACADE);
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_STONE_BRICK_FACADE_BLOCK = stone("mossy_square_stone_brick_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS), DecorType.FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.MOSSY_STONE_BRICKS), DecorType.FACADE);
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_STONE_BRICK_QUARTER_FACADE_BLOCK = stone("mossy_square_stone_brick_quarter_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS), DecorType.QUARTER_FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.MOSSY_STONE_BRICKS), DecorType.QUARTER_FACADE);
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_MUD_BRICK_FACADE_BLOCK = stone("mossy_square_mud_brick_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.MUD_BRICKS), DecorType.FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.MUD_BRICKS), DecorType.FACADE);
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_MUD_BRICK_QUARTER_FACADE_BLOCK = stone("mossy_square_mud_brick_quarter_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.MUD_BRICKS), DecorType.QUARTER_FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.MUD_BRICKS), DecorType.QUARTER_FACADE);
     });
     public static final DeferredHolder<Block, Block> LEFT_LARGE_STONE_BRICK = stone("left_large_stone_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.STONE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> RIGHT_LARGE_STONE_BRICK = stone("right_large_stone_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.STONE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_LEFT_LARGE_STONE_BRICK = stone("mossy_left_large_stone_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.STONE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_RIGHT_LARGE_STONE_BRICK = stone("mossy_right_large_stone_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.STONE_BRICKS));
     });
 
     // the two halves of one large brick spanning two blocks, in the mud brick palette
     public static final DeferredHolder<Block, Block> LEFT_LARGE_MUD_BRICK = stone("left_large_mud_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.MUD_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.MUD_BRICKS));
     });
     public static final DeferredHolder<Block, Block> RIGHT_LARGE_MUD_BRICK = stone("right_large_mud_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.MUD_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.MUD_BRICKS));
     });
 
     // Mossy mud bricks take their properties from MUD_BRICKS - vanilla has no mossy mud brick to
     // copy - and their moss is the mod's usual overlay, unchanged from the stone and clay variants.
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_MUD_BRICK = stone("mossy_square_mud_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MUD_BRICKS));
+        return new Block(Registration.copy(Blocks.MUD_BRICKS));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_SQUARE_MUD_BRICK_STAIRS = stone("mossy_square_mud_brick_stairs", () -> {
-        return new StairBlock(MOSSY_SQUARE_MUD_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.MUD_BRICK_STAIRS));
+        return new StairBlock(MOSSY_SQUARE_MUD_BRICK.get().defaultBlockState(), Registration.copy(Blocks.MUD_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_LEFT_LARGE_MUD_BRICK = stone("mossy_left_large_mud_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.MUD_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.MUD_BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_RIGHT_LARGE_MUD_BRICK = stone("mossy_right_large_mud_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.MUD_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.MUD_BRICKS));
     });
 
     // The square / large brick set in the deepslate brick palette - the same textures as the stone
     // set, per-shade remapped onto vanilla deepslate_bricks' seven shades (see
     // tools/gen_deepslate_brick_textures.py).
     public static final DeferredHolder<Block, Block> SQUARE_DEEPSLATE_BRICK = stone("square_deepslate_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS));
+        return new Block(Registration.copy(Blocks.DEEPSLATE_BRICKS));
     });
     // As with the mud bricks above, vanilla has no mossy deepslate brick to copy, so the mossy
     // variants take their properties from the plain DEEPSLATE_BRICKS family.
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_DEEPSLATE_BRICK = stone("mossy_square_deepslate_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS));
+        return new Block(Registration.copy(Blocks.DEEPSLATE_BRICKS));
     });
     public static final DeferredHolder<Block, StairBlock> SQUARE_DEEPSLATE_BRICK_STAIRS = stone("square_deepslate_brick_stairs", () -> {
-        return new StairBlock(SQUARE_DEEPSLATE_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.DEEPSLATE_BRICK_STAIRS));
+        return new StairBlock(SQUARE_DEEPSLATE_BRICK.get().defaultBlockState(), Registration.copy(Blocks.DEEPSLATE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_SQUARE_DEEPSLATE_BRICK_STAIRS = stone("mossy_square_deepslate_brick_stairs", () -> {
-        return new StairBlock(MOSSY_SQUARE_DEEPSLATE_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.DEEPSLATE_BRICK_STAIRS));
+        return new StairBlock(MOSSY_SQUARE_DEEPSLATE_BRICK.get().defaultBlockState(), Registration.copy(Blocks.DEEPSLATE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, SlabBlock> SQUARE_DEEPSLATE_BRICK_SLAB = stone("square_deepslate_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.DEEPSLATE_BRICK_SLAB));
     });
     public static final DeferredHolder<Block, SlabBlock> MOSSY_SQUARE_DEEPSLATE_BRICK_SLAB = stone("mossy_square_deepslate_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.DEEPSLATE_BRICK_SLAB));
     });
     // Unlike the stone and mud square bricks, which have plain facades only, these come in mossy
     // too - the mossy texture already exists for the full block, so the facade costs only the
     // registration and the DataGenMaps texture entry the facade generators look the material up by.
     public static final DeferredHolder<Block, Block> SQUARE_DEEPSLATE_BRICK_FACADE_BLOCK = stone("square_deepslate_brick_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS), DecorType.FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.DEEPSLATE_BRICKS), DecorType.FACADE);
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_DEEPSLATE_BRICK_FACADE_BLOCK = stone("mossy_square_deepslate_brick_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS), DecorType.FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.DEEPSLATE_BRICKS), DecorType.FACADE);
     });
     public static final DeferredHolder<Block, Block> SQUARE_DEEPSLATE_BRICK_QUARTER_FACADE_BLOCK = stone("square_deepslate_brick_quarter_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS), DecorType.QUARTER_FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.DEEPSLATE_BRICKS), DecorType.QUARTER_FACADE);
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_DEEPSLATE_BRICK_QUARTER_FACADE_BLOCK = stone("mossy_square_deepslate_brick_quarter_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS), DecorType.QUARTER_FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.DEEPSLATE_BRICKS), DecorType.QUARTER_FACADE);
     });
     public static final DeferredHolder<Block, Block> LEFT_LARGE_DEEPSLATE_BRICK = stone("left_large_deepslate_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.DEEPSLATE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> RIGHT_LARGE_DEEPSLATE_BRICK = stone("right_large_deepslate_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.DEEPSLATE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_LEFT_LARGE_DEEPSLATE_BRICK = stone("mossy_left_large_deepslate_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.DEEPSLATE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_RIGHT_LARGE_DEEPSLATE_BRICK = stone("mossy_right_large_deepslate_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.DEEPSLATE_BRICKS));
     });
 
     // Chiseled Deepslate Bricks: vanilla's chiseled STONE BRICK carving retoned onto the deepslate
@@ -395,10 +395,10 @@ public class ModBlocks {
     // Plural, like Polished Andesite Bricks and vanilla's Chiseled Stone Bricks: the face shows
     // several bricks, unlike the square/large bricks which are one brick per block.
     public static final DeferredHolder<Block, Block> CHISELED_DEEPSLATE_BRICKS = stone("chiseled_deepslate_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS));
+        return new Block(Registration.copy(Blocks.DEEPSLATE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_CHISELED_DEEPSLATE_BRICKS = stone("mossy_chiseled_deepslate_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS));
+        return new Block(Registration.copy(Blocks.DEEPSLATE_BRICKS));
     });
 
     // Base blocks for the three mossy deepslate material families in ModMaterials.STONE. Vanilla
@@ -406,338 +406,338 @@ public class ModBlocks {
     // while the eleven decorative types come off the STONE loop.
     // Properties come from the plain block the moss grows on; only the texture differs.
     public static final DeferredHolder<Block, Block> MOSSY_DEEPSLATE_BRICKS = stone("mossy_deepslate_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS));
+        return new Block(Registration.copy(Blocks.DEEPSLATE_BRICKS));
     });
-    public static final DeferredHolder<Block, Block> MOSSY_DEEPSLATE_TILES = Registration.BLOCKS.register("mossy_deepslate_tiles", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.DEEPSLATE_TILES));
+    public static final DeferredHolder<Block, Block> MOSSY_DEEPSLATE_TILES = Registration.block("mossy_deepslate_tiles", () -> {
+        return new Block(Registration.copy(Blocks.DEEPSLATE_TILES));
     });
-    public static final DeferredHolder<Block, Block> MOSSY_COBBLED_DEEPSLATE = Registration.BLOCKS.register("mossy_cobbled_deepslate", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE));
+    public static final DeferredHolder<Block, Block> MOSSY_COBBLED_DEEPSLATE = Registration.block("mossy_cobbled_deepslate", () -> {
+        return new Block(Registration.copy(Blocks.COBBLED_DEEPSLATE));
     });
     // Mossy tuff: a single full block only, not a ModMaterials.STONE family. Properties from plain
     // tuff; texture from tools/gen_mossy_textures.py.
-    public static final DeferredHolder<Block, Block> MOSSY_TUFF = Registration.BLOCKS.register("mossy_tuff", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.TUFF));
+    public static final DeferredHolder<Block, Block> MOSSY_TUFF = Registration.block("mossy_tuff", () -> {
+        return new Block(Registration.copy(Blocks.TUFF));
     });
     // Stairs are not one of the eleven STONE block-types, so this is registered explicitly the way
     // MOSSY_POLISHED_ANDESITE_BRICK_STAIRS is - vanilla deepslate brick stairs' properties over the
     // mossy full block's state.
     public static final DeferredHolder<Block, StairBlock> MOSSY_DEEPSLATE_BRICK_STAIRS = stone("mossy_deepslate_brick_stairs", () -> {
-        return new StairBlock(MOSSY_DEEPSLATE_BRICKS.get().defaultBlockState(), Properties.ofFullCopy(Blocks.DEEPSLATE_BRICK_STAIRS));
+        return new StairBlock(MOSSY_DEEPSLATE_BRICKS.get().defaultBlockState(), Registration.copy(Blocks.DEEPSLATE_BRICK_STAIRS));
     });
 
     // Ossuary Bricks: the vanilla stone brick pattern re-toned to a dirty bone, for the catacombs.
     public static final DeferredHolder<Block, Block> OSSUARY_BRICKS = stone("ossuary_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.STONE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_OSSUARY_BRICKS = stone("mossy_ossuary_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.MOSSY_STONE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> CRACKED_OSSUARY_BRICKS = stone("cracked_ossuary_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.CRACKED_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.CRACKED_STONE_BRICKS));
     });
 
     // Hewn Tufa: soft tunnel rock with pick marks, for catacomb walls that were dug rather than built.
     public static final DeferredHolder<Block, Block> HEWN_TUFA = stone("hewn_tufa", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.TUFF));
+        return new Block(Registration.copy(Blocks.TUFF));
     });
     public static final DeferredHolder<Block, Block> MOSSY_HEWN_TUFA = stone("mossy_hewn_tufa", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.TUFF));
+        return new Block(Registration.copy(Blocks.TUFF));
     });
 
     public static final DeferredHolder<Block, StairBlock> OSSUARY_BRICK_STAIRS = stone("ossuary_brick_stairs", () -> {
-        return new StairBlock(OSSUARY_BRICKS.get().defaultBlockState(), Properties.ofFullCopy(Blocks.STONE_BRICK_STAIRS));
+        return new StairBlock(OSSUARY_BRICKS.get().defaultBlockState(), Registration.copy(Blocks.STONE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_OSSUARY_BRICK_STAIRS = stone("mossy_ossuary_brick_stairs", () -> {
-        return new StairBlock(MOSSY_OSSUARY_BRICKS.get().defaultBlockState(), Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_STAIRS));
+        return new StairBlock(MOSSY_OSSUARY_BRICKS.get().defaultBlockState(), Registration.copy(Blocks.MOSSY_STONE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, StairBlock> HEWN_TUFA_STAIRS = stone("hewn_tufa_stairs", () -> {
-        return new StairBlock(HEWN_TUFA.get().defaultBlockState(), Properties.ofFullCopy(Blocks.TUFF));
+        return new StairBlock(HEWN_TUFA.get().defaultBlockState(), Registration.copy(Blocks.TUFF));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_HEWN_TUFA_STAIRS = stone("mossy_hewn_tufa_stairs", () -> {
-        return new StairBlock(MOSSY_HEWN_TUFA.get().defaultBlockState(), Properties.ofFullCopy(Blocks.TUFF));
+        return new StairBlock(MOSSY_HEWN_TUFA.get().defaultBlockState(), Registration.copy(Blocks.TUFF));
     });
     // slabs and walls for the catacombs' bricks and rock, as Ossuary Cobblestone has
     public static final DeferredHolder<Block, SlabBlock> OSSUARY_BRICK_SLAB = stone("ossuary_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.STONE_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.STONE_BRICK_SLAB));
     });
     public static final DeferredHolder<Block, WallBlock> OSSUARY_BRICK_WALL = stone("ossuary_brick_wall", () -> {
-        return new WallBlock(Properties.ofFullCopy(Blocks.STONE_BRICK_WALL));
+        return new WallBlock(Registration.copy(Blocks.STONE_BRICK_WALL));
     });
     public static final DeferredHolder<Block, SlabBlock> MOSSY_OSSUARY_BRICK_SLAB = stone("mossy_ossuary_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.MOSSY_STONE_BRICK_SLAB));
     });
     public static final DeferredHolder<Block, WallBlock> MOSSY_OSSUARY_BRICK_WALL = stone("mossy_ossuary_brick_wall", () -> {
-        return new WallBlock(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_WALL));
+        return new WallBlock(Registration.copy(Blocks.MOSSY_STONE_BRICK_WALL));
     });
     public static final DeferredHolder<Block, SlabBlock> HEWN_TUFA_SLAB = stone("hewn_tufa_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.TUFF));
+        return new SlabBlock(Registration.copy(Blocks.TUFF));
     });
     public static final DeferredHolder<Block, WallBlock> HEWN_TUFA_WALL = stone("hewn_tufa_wall", () -> {
-        return new WallBlock(Properties.ofFullCopy(Blocks.TUFF).forceSolidOn());
+        return new WallBlock(Registration.copy(Blocks.TUFF).forceSolidOn());
     });
 
     public static final DeferredHolder<Block, Block> SQUARE_OSSUARY_BRICK = stone("square_ossuary_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.STONE_BRICKS));
     });
     public static final DeferredHolder<Block, StairBlock> SQUARE_OSSUARY_BRICK_STAIRS = stone("square_ossuary_brick_stairs", () -> {
-        return new StairBlock(SQUARE_OSSUARY_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.STONE_BRICK_STAIRS));
+        return new StairBlock(SQUARE_OSSUARY_BRICK.get().defaultBlockState(), Registration.copy(Blocks.STONE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_OSSUARY_BRICK = stone("mossy_square_ossuary_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.MOSSY_STONE_BRICKS));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_SQUARE_OSSUARY_BRICK_STAIRS = stone("mossy_square_ossuary_brick_stairs", () -> {
-        return new StairBlock(MOSSY_SQUARE_OSSUARY_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_STAIRS));
+        return new StairBlock(MOSSY_SQUARE_OSSUARY_BRICK.get().defaultBlockState(), Registration.copy(Blocks.MOSSY_STONE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, Block> LEFT_LARGE_OSSUARY_BRICK = stone("left_large_ossuary_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.STONE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> RIGHT_LARGE_OSSUARY_BRICK = stone("right_large_ossuary_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.STONE_BRICKS));
     });
     // large tufa bricks: the large stone brick pair retoned to hewn tufa's palette, plain and mossy;
     // tuff's properties, as hewn tufa's
     public static final DeferredHolder<Block, Block> LEFT_LARGE_TUFA_BRICK = stone("left_large_tufa_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.TUFF));
+        return new FacingBlock(Registration.copy(Blocks.TUFF));
     });
     public static final DeferredHolder<Block, Block> RIGHT_LARGE_TUFA_BRICK = stone("right_large_tufa_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.TUFF));
+        return new FacingBlock(Registration.copy(Blocks.TUFF));
     });
     public static final DeferredHolder<Block, Block> MOSSY_LEFT_LARGE_TUFA_BRICK = stone("mossy_left_large_tufa_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.TUFF));
+        return new FacingBlock(Registration.copy(Blocks.TUFF));
     });
     public static final DeferredHolder<Block, Block> MOSSY_RIGHT_LARGE_TUFA_BRICK = stone("mossy_right_large_tufa_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.TUFF));
+        return new FacingBlock(Registration.copy(Blocks.TUFF));
     });
 
     // Packed Skulls: a wall of skulls crammed together on tufa, a pattern three blocks square.
     public static final DeferredHolder<Block, Block> PACKED_SKULLS = stone("packed_skulls",
-            () -> new WallPatternBlock(Properties.ofFullCopy(Blocks.BONE_BLOCK)));
+            () -> new WallPatternBlock(Registration.copy(Blocks.BONE_BLOCK)));
 
     // Jumbled Femurs: a wall of femurs thrown together on tufa, a pattern three blocks square.
     public static final DeferredHolder<Block, Block> JUMBLED_FEMURS = stone("jumbled_femurs",
-            () -> new WallPatternBlock(Properties.ofFullCopy(Blocks.BONE_BLOCK)));
+            () -> new WallPatternBlock(Registration.copy(Blocks.BONE_BLOCK)));
     public static final DeferredHolder<Block, Block> CRUMBLING_BONE_WALL = stone("crumbling_bone_wall",
-            () -> new CrumblingBoneWallBlock(Properties.ofFullCopy(Blocks.BONE_BLOCK)));
+            () -> new CrumblingBoneWallBlock(Registration.copy(Blocks.BONE_BLOCK)));
 
     // Grave Slab Pavement: a floor of worn, faintly carved slabs in tufa's colours, on the same
     // three-block pattern as the flagstones: the joints cross block edges. Stone bricks' properties.
     public static final DeferredHolder<Block, Block> GRAVE_SLAB_PAVEMENT = stone("grave_slab_pavement",
-            () -> new StackedPatternTileBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS)));
+            () -> new StackedPatternTileBlock(Registration.copy(Blocks.STONE_BRICKS)));
     // its weathered twin, the same pattern with the same TILE, so a weathering rule can swap them.
     // Pavement weathers cracked -> rubble | dirt, never to a cobblestone: it is one layer of slabs.
     public static final DeferredHolder<Block, Block> CRACKED_GRAVE_SLAB_PAVEMENT = stone("cracked_grave_slab_pavement",
-            () -> new StackedPatternTileBlock(Properties.ofFullCopy(Blocks.CRACKED_STONE_BRICKS)));
+            () -> new StackedPatternTileBlock(Registration.copy(Blocks.CRACKED_STONE_BRICKS)));
 
     // Ossuary Cobblestone: vanilla cobblestone re-toned to the ossuary bricks' dirty bone, what they
     // weather down to (bricks -> cracked | mossy -> cobblestone | mossy cobblestone -> rubble | dirt),
     // so the decay reads as one stone; vanilla's grey cobblestone beside them looked patched in.
     public static final DeferredHolder<Block, Block> OSSUARY_COBBLESTONE = stone("ossuary_cobblestone", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.COBBLESTONE));
+        return new Block(Registration.copy(Blocks.COBBLESTONE));
     });
     public static final DeferredHolder<Block, Block> MOSSY_OSSUARY_COBBLESTONE = stone("mossy_ossuary_cobblestone", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_COBBLESTONE));
+        return new Block(Registration.copy(Blocks.MOSSY_COBBLESTONE));
     });
     public static final DeferredHolder<Block, StairBlock> OSSUARY_COBBLESTONE_STAIRS = stone("ossuary_cobblestone_stairs", () -> {
-        return new StairBlock(OSSUARY_COBBLESTONE.get().defaultBlockState(), Properties.ofFullCopy(Blocks.COBBLESTONE_STAIRS));
+        return new StairBlock(OSSUARY_COBBLESTONE.get().defaultBlockState(), Registration.copy(Blocks.COBBLESTONE_STAIRS));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_OSSUARY_COBBLESTONE_STAIRS = stone("mossy_ossuary_cobblestone_stairs", () -> {
-        return new StairBlock(MOSSY_OSSUARY_COBBLESTONE.get().defaultBlockState(), Properties.ofFullCopy(Blocks.MOSSY_COBBLESTONE_STAIRS));
+        return new StairBlock(MOSSY_OSSUARY_COBBLESTONE.get().defaultBlockState(), Registration.copy(Blocks.MOSSY_COBBLESTONE_STAIRS));
     });
     public static final DeferredHolder<Block, SlabBlock> OSSUARY_COBBLESTONE_SLAB = stone("ossuary_cobblestone_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.COBBLESTONE_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.COBBLESTONE_SLAB));
     });
     public static final DeferredHolder<Block, SlabBlock> MOSSY_OSSUARY_COBBLESTONE_SLAB = stone("mossy_ossuary_cobblestone_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.MOSSY_COBBLESTONE_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.MOSSY_COBBLESTONE_SLAB));
     });
     // the mod's first WallBlocks: they join each other and other walls through BlockTags.WALLS
     public static final DeferredHolder<Block, WallBlock> OSSUARY_COBBLESTONE_WALL = stone("ossuary_cobblestone_wall", () -> {
-        return new WallBlock(Properties.ofFullCopy(Blocks.COBBLESTONE_WALL));
+        return new WallBlock(Registration.copy(Blocks.COBBLESTONE_WALL));
     });
     public static final DeferredHolder<Block, WallBlock> MOSSY_OSSUARY_COBBLESTONE_WALL = stone("mossy_ossuary_cobblestone_wall", () -> {
-        return new WallBlock(Properties.ofFullCopy(Blocks.MOSSY_COBBLESTONE_WALL));
+        return new WallBlock(Registration.copy(Blocks.MOSSY_COBBLESTONE_WALL));
     });
 
     // Knucklebone Paving: a dark pebble floor with small bones set in as a mosaic, on the same
     // three-block pattern. Cobblestone's properties.
     public static final DeferredHolder<Block, Block> KNUCKLEBONE_PAVING = stone("knucklebone_paving",
-            () -> new StackedPatternTileBlock(Properties.ofFullCopy(Blocks.COBBLESTONE)));
+            () -> new StackedPatternTileBlock(Registration.copy(Blocks.COBBLESTONE)));
 
     // Polished Andesite Bricks: the vanilla stone brick pattern re-toned onto polished andesite's
     // own palette, the way vanilla derives deepslate_bricks from polished_deepslate. Plural, because
     // the texture shows several bricks - unlike square/large bricks, which are one brick per block.
     // Not a ModMaterials.STONE entry: that would produce all eleven stone block-types at once.
     public static final DeferredHolder<Block, Block> POLISHED_ANDESITE_BRICKS = stone("polished_andesite_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.POLISHED_ANDESITE));
+        return new Block(Registration.copy(Blocks.POLISHED_ANDESITE));
     });
     public static final DeferredHolder<Block, StairBlock> POLISHED_ANDESITE_BRICK_STAIRS = stone("polished_andesite_brick_stairs", () -> {
-        return new StairBlock(POLISHED_ANDESITE_BRICKS.get().defaultBlockState(), Properties.ofFullCopy(Blocks.POLISHED_ANDESITE_STAIRS));
+        return new StairBlock(POLISHED_ANDESITE_BRICKS.get().defaultBlockState(), Registration.copy(Blocks.POLISHED_ANDESITE_STAIRS));
     });
     // Vanilla has no mossy polished andesite to copy properties from, so - as with mossy_bricks/
     // mossy_large_bricks above - these take their properties from MOSSY_STONE_BRICKS instead.
     public static final DeferredHolder<Block, Block> MOSSY_POLISHED_ANDESITE_BRICKS = stone("mossy_polished_andesite_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.MOSSY_STONE_BRICKS));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_POLISHED_ANDESITE_BRICK_STAIRS = stone("mossy_polished_andesite_brick_stairs", () -> {
-        return new StairBlock(MOSSY_POLISHED_ANDESITE_BRICKS.get().defaultBlockState(), Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_STAIRS));
+        return new StairBlock(MOSSY_POLISHED_ANDESITE_BRICKS.get().defaultBlockState(), Registration.copy(Blocks.MOSSY_STONE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_BRICKS = stone("mossy_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.MOSSY_STONE_BRICKS));
     });
     // vanilla has no cracked red bricks; texture from tools/gen_cracked_bricks_texture.py
     public static final DeferredHolder<Block, Block> CRACKED_BRICKS = stone("cracked_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.BRICKS));
+        return new Block(Registration.copy(Blocks.BRICKS));
     });
     // red bricks laid flat in a herringbone, for floors; texture from tools/gen_herringbone_bricks_texture.py
     public static final DeferredHolder<Block, Block> HERRINGBONE_BRICKS = stone("herringbone_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.BRICKS));
+        return new Block(Registration.copy(Blocks.BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_HERRINGBONE_BRICKS = stone("mossy_herringbone_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.BRICKS));
+        return new Block(Registration.copy(Blocks.BRICKS));
     });
     // squared stones of mixed sizes in one repeating block, the one-block form of mixed ashlar;
     // texture from tools/gen_mixed_ashlar_texture.py
     public static final DeferredHolder<Block, Block> MIXED_ASHLAR = stone("mixed_ashlar", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.STONE_BRICKS));
     });
     // moss grown in its own joints (the same script); no cracked twin, since one block's cracks
     // would repeat on every block of a floor
     public static final DeferredHolder<Block, Block> MOSSY_MIXED_ASHLAR = stone("mossy_mixed_ashlar", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.MOSSY_STONE_BRICKS));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_BRICK_STAIRS =stone("mossy_brick_stairs", () -> {
-        return new StairBlock(Blocks.BRICKS.defaultBlockState(), Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_STAIRS));
+        return new StairBlock(Blocks.BRICKS.defaultBlockState(), Registration.copy(Blocks.MOSSY_STONE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, Block> LARGE_BRICKS = stone("large_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.STONE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_LARGE_BRICKS = stone("mossy_large_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.MOSSY_STONE_BRICKS));
     });
     public static final DeferredHolder<Block, StairBlock> LARGE_BRICK_STAIRS = stone("large_brick_stairs", () -> {
-        return new StairBlock(LARGE_BRICKS.get().defaultBlockState(), Properties.ofFullCopy(Blocks.STONE_BRICK_STAIRS));
+        return new StairBlock(LARGE_BRICKS.get().defaultBlockState(), Registration.copy(Blocks.STONE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_LARGE_BRICK_STAIRS = stone("mossy_large_brick_stairs", () -> {
-        return new StairBlock(MOSSY_LARGE_BRICKS.get().defaultBlockState(), Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_STAIRS));
+        return new StairBlock(MOSSY_LARGE_BRICKS.get().defaultBlockState(), Registration.copy(Blocks.MOSSY_STONE_BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, Block> SQUARE_BRICK = stone("square_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.BRICKS));
+        return new Block(Registration.copy(Blocks.BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_BRICK = stone("mossy_square_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.MOSSY_STONE_BRICKS));
     });
     // square brick stairs, plain and mossy, as the stone and deepslate square bricks have
     public static final DeferredHolder<Block, StairBlock> SQUARE_BRICK_STAIRS = stone("square_brick_stairs", () -> {
-        return new StairBlock(SQUARE_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.BRICK_STAIRS));
+        return new StairBlock(SQUARE_BRICK.get().defaultBlockState(), Registration.copy(Blocks.BRICK_STAIRS));
     });
     public static final DeferredHolder<Block, StairBlock> MOSSY_SQUARE_BRICK_STAIRS = stone("mossy_square_brick_stairs", () -> {
-        return new StairBlock(MOSSY_SQUARE_BRICK.get().defaultBlockState(), Properties.ofFullCopy(Blocks.BRICK_STAIRS));
+        return new StairBlock(MOSSY_SQUARE_BRICK.get().defaultBlockState(), Registration.copy(Blocks.BRICK_STAIRS));
     });
     // slabs for the square bricks that had none, so every square brick has the full set
     public static final DeferredHolder<Block, SlabBlock> SQUARE_BRICK_SLAB = stone("square_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.BRICK_SLAB));
     });
     public static final DeferredHolder<Block, SlabBlock> MOSSY_SQUARE_BRICK_SLAB = stone("mossy_square_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.BRICK_SLAB));
     });
     public static final DeferredHolder<Block, SlabBlock> SQUARE_MUD_BRICK_SLAB = stone("square_mud_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.MUD_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.MUD_BRICK_SLAB));
     });
     public static final DeferredHolder<Block, SlabBlock> MOSSY_SQUARE_MUD_BRICK_SLAB = stone("mossy_square_mud_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.MUD_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.MUD_BRICK_SLAB));
     });
     public static final DeferredHolder<Block, SlabBlock> SQUARE_OSSUARY_BRICK_SLAB = stone("square_ossuary_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.STONE_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.STONE_BRICK_SLAB));
     });
     public static final DeferredHolder<Block, SlabBlock> MOSSY_SQUARE_OSSUARY_BRICK_SLAB = stone("mossy_square_ossuary_brick_slab", () -> {
-        return new SlabBlock(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICK_SLAB));
+        return new SlabBlock(Registration.copy(Blocks.MOSSY_STONE_BRICK_SLAB));
     });
     // square brick facades, as the stone, mud and deepslate square bricks have
     public static final DeferredHolder<Block, Block> SQUARE_BRICK_FACADE_BLOCK = stone("square_brick_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.BRICKS), DecorType.FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.BRICKS), DecorType.FACADE);
     });
     public static final DeferredHolder<Block, Block> SQUARE_BRICK_QUARTER_FACADE_BLOCK = stone("square_brick_quarter_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.BRICKS), DecorType.QUARTER_FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.BRICKS), DecorType.QUARTER_FACADE);
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_BRICK_FACADE_BLOCK = stone("mossy_square_brick_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS), DecorType.FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.MOSSY_STONE_BRICKS), DecorType.FACADE);
     });
     public static final DeferredHolder<Block, Block> MOSSY_SQUARE_BRICK_QUARTER_FACADE_BLOCK = stone("mossy_square_brick_quarter_facade_block", () -> {
-        return new FacadeShapeBlock(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS), DecorType.QUARTER_FACADE);
+        return new FacadeShapeBlock(Registration.copy(Blocks.MOSSY_STONE_BRICKS), DecorType.QUARTER_FACADE);
     });
     public static final DeferredHolder<Block, Block> LEFT_LARGE_BRICK = stone("left_large_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.BRICKS));
     });
     public static final DeferredHolder<Block, Block> RIGHT_LARGE_BRICK = stone("right_large_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_LEFT_LARGE_BRICK = stone("mossy_left_large_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.STONE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_RIGHT_LARGE_BRICK = stone("mossy_right_large_brick", () -> {
-        return new FacingBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS));
+        return new FacingBlock(Registration.copy(Blocks.STONE_BRICKS));
     });
 
     public static final DeferredHolder<Block, Block> COBBLESTONE_BRICK = stone("cobblestone_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.COBBLESTONE));
+        return new Block(Registration.copy(Blocks.COBBLESTONE));
     });
     public static final DeferredHolder<Block, Block> MOSSY_COBBLESTONE_BRICK = stone("mossy_cobblestone_brick", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_COBBLESTONE));
+        return new Block(Registration.copy(Blocks.MOSSY_COBBLESTONE));
     });
     // rubble: plain full blocks, cobblestone-grade properties
-    public static final DeferredHolder<Block, Block> RUBBLE = Registration.BLOCKS.register("rubble", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.COBBLESTONE));
+    public static final DeferredHolder<Block, Block> RUBBLE = Registration.block("rubble", () -> {
+        return new Block(Registration.copy(Blocks.COBBLESTONE));
     });
-    public static final DeferredHolder<Block, Block> MOSSY_RUBBLE = Registration.BLOCKS.register("mossy_rubble", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_COBBLESTONE));
+    public static final DeferredHolder<Block, Block> MOSSY_RUBBLE = Registration.block("mossy_rubble", () -> {
+        return new Block(Registration.copy(Blocks.MOSSY_COBBLESTONE));
     });
     // rubble in red brick, plain and mossy: rubble.png recoloured (tools/gen_brick_rubble.py),
     // bricks' properties
     public static final DeferredHolder<Block, Block> BRICK_RUBBLE = stone("brick_rubble", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.BRICKS));
+        return new Block(Registration.copy(Blocks.BRICKS));
     });
     public static final DeferredHolder<Block, Block> MOSSY_BRICK_RUBBLE = stone("mossy_brick_rubble", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.BRICKS));
+        return new Block(Registration.copy(Blocks.BRICKS));
     });
     // a full block only - it has no material family in ModMaterials.STONE, so no decorative
     // pieces and no stonecutting recipes. Vanilla has no mossy chiseled stone bricks, so it is
     // crafted (chiseled_stone_bricks + vine; a hand-written recipe in src/main/resources).
     public static final DeferredHolder<Block, Block> MOSSY_CHISELED_STONE_BRICKS = stone("mossy_chiseled_stone_bricks", () -> {
-        return new Block(Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS));
+        return new Block(Registration.copy(Blocks.MOSSY_STONE_BRICKS));
     });
     public static final DeferredHolder<Block, Block> GRAVEL_BRICK = stone("gravel_brick", () -> {
-        return new ColoredFallingBlock(new ColorRGBA(-8356741), Properties.ofFullCopy(Blocks.GRAVEL));
+        return new ColoredFallingBlock(new ColorRGBA(-8356741), Registration.copy(Blocks.GRAVEL));
     });
     ///// plants /////
     // mold / moss
-    public static final DeferredHolder<Block, Block> MOLD = Registration.BLOCKS.register("mold", () -> {
-        return new Mold(Properties.ofFullCopy(Blocks.GLOW_LICHEN).lightLevel(GlowLichenBlock.emission(0)));
+    public static final DeferredHolder<Block, Block> MOLD = Registration.block("mold", () -> {
+        return new Mold(Registration.copy(Blocks.GLOW_LICHEN).lightLevel(GlowLichenBlock.emission(0)));
     });
-    public static final DeferredHolder<Block, Block> LICHEN = Registration.BLOCKS.register("lichen", () -> {
-        return new Lichen(Properties.ofFullCopy(Blocks.GLOW_LICHEN).lightLevel(GlowLichenBlock.emission(0)));
+    public static final DeferredHolder<Block, Block> LICHEN = Registration.block("lichen", () -> {
+        return new Lichen(Registration.copy(Blocks.GLOW_LICHEN).lightLevel(GlowLichenBlock.emission(0)));
     });
 
-    public static final DeferredHolder<Block, Block> ROOTS = Registration.BLOCKS.register("roots_head", () -> new RootsHeadBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.WEEPING_VINES)));
-    public static final DeferredHolder<Block, Block> ROOTS_BODY = Registration.BLOCKS.register("roots_body", () -> new RootsBodyBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.WEEPING_VINES_PLANT)));
+    public static final DeferredHolder<Block, Block> ROOTS = Registration.block("roots_head", () -> new RootsHeadBlock(Registration.copy(Blocks.WEEPING_VINES)));
+    public static final DeferredHolder<Block, Block> ROOTS_BODY = Registration.block("roots_body", () -> new RootsBodyBlock(Registration.copy(Blocks.WEEPING_VINES_PLANT)));
 
     ///// end of plants /////
     ///
     // sewer
-    public static final DeferredHolder<Block, Block> WEATHERED_COPPER_SEWER = Registration.BLOCKS.register("weathered_copper_sewer_block", () -> new SewerBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
-    public static final DeferredHolder<Block, Block> TERRACOTTA_SEWER = Registration.BLOCKS.register("terracotta_sewer_block", () -> new SewerBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
+    public static final DeferredHolder<Block, Block> WEATHERED_COPPER_SEWER = Registration.block("weathered_copper_sewer_block", () -> new SewerBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
+    public static final DeferredHolder<Block, Block> TERRACOTTA_SEWER = Registration.block("terracotta_sewer_block", () -> new SewerBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
 
     // wall ring
-    public static final DeferredHolder<Block, Block> WALL_RING = Registration.BLOCKS.register("wall_ring", () -> new WallRingBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
+    public static final DeferredHolder<Block, Block> WALL_RING = Registration.block("wall_ring", () -> new WallRingBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
 
     // swinging chain: one block per segment, stacked like a vanilla chain.
     // noOcclusion + noCollission because it's drawn by a BlockEntityRenderer and walked through.
     // Light comes from whatever fixture is attached, so it has to be a function of the state.
-    public static final DeferredHolder<Block, Block> SWINGING_CHAIN = Registration.BLOCKS.register("swinging_chain",
-            () -> new SwingingChainBlock(Properties.of().mapColor(MapColor.METAL)
+    public static final DeferredHolder<Block, Block> SWINGING_CHAIN = Registration.block("swinging_chain",
+            () -> new SwingingChainBlock(Registration.props().mapColor(MapColor.METAL)
                     .strength(1.5F, 6.0F)
                     .sound(SoundType.CHAIN)
                     .noOcclusion()
-                    .noCollission()
+                    .noCollision()
                     .lightLevel(SwingingChainBlock::lightEmission)));
 
     // ------------------------------------------------------------------
@@ -750,16 +750,16 @@ public class ModBlocks {
     // ------------------------------------------------------------------
 
     private static Properties bannerProps(MapColor mapColor) {
-        return Properties.of().mapColor(mapColor)
+        return Registration.props().mapColor(mapColor)
                 .strength(1.0F)
                 .sound(SoundType.WOOL)
                 .noOcclusion()
-                .noCollission();
+                .noCollision();
     }
 
     /** Registers a two-block banner variant and records it in {@link #BANNERS}. */
     private static DeferredHolder<Block, Block> banner(String id, MapColor mapColor) {
-        DeferredHolder<Block, Block> block = Registration.BLOCKS.register(id,
+        DeferredHolder<Block, Block> block = Registration.block(id,
                 () -> new DungeonBannerBlock(bannerProps(mapColor)));
         BANNERS.add(block);
         return block;
@@ -772,7 +772,7 @@ public class ModBlocks {
      * one-item-per-pair condition.
      */
     private static DeferredHolder<Block, Block> pennant(String id, MapColor mapColor) {
-        DeferredHolder<Block, Block> block = Registration.BLOCKS.register(id,
+        DeferredHolder<Block, Block> block = Registration.block(id,
                 () -> new PennantBlock(bannerProps(mapColor)));
         BANNERS.add(block);
         return block;
@@ -817,45 +817,45 @@ public class ModBlocks {
             pennant("plague_pennant", MapColor.TERRACOTTA_YELLOW);
 
     // plate bracket
-    public static final DeferredHolder<Block, Block> IRON_PLATE_BRACKET = Registration.BLOCKS.register("iron_plate_bracket_block", () -> new PlateBracketBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
-    public static final DeferredHolder<Block, Block> DARK_IRON_PLATE_BRACKET = Registration.BLOCKS.register("dark_iron_plate_bracket_block", () -> new PlateBracketBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
+    public static final DeferredHolder<Block, Block> IRON_PLATE_BRACKET = Registration.block("iron_plate_bracket_block", () -> new PlateBracketBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
+    public static final DeferredHolder<Block, Block> DARK_IRON_PLATE_BRACKET = Registration.block("dark_iron_plate_bracket_block", () -> new PlateBracketBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
     // weathering props from the trapdoor, waxed from the grate - as these always have been
     public static final CopperFamily COPPER_PLATE_BRACKETS = CopperFamily.register("copper_plate_bracket_block",
             COPPER_TRAPDOORS::props, WeatheringPlateBracketBlock::new, COPPER_GRATES::props, PlateBracketBlock::new);
 
     // angle/elbow plate bracket
-    public static final DeferredHolder<Block, Block> IRON_ANGLE_PLATE_BRACKET = Registration.BLOCKS.register("iron_angle_plate_bracket_block", () -> new AnglePlateBracketBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
-    public static final DeferredHolder<Block, Block> DARK_IRON_ANGLE_PLATE_BRACKET = Registration.BLOCKS.register("dark_iron_angle_plate_bracket_block", () -> new AnglePlateBracketBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
+    public static final DeferredHolder<Block, Block> IRON_ANGLE_PLATE_BRACKET = Registration.block("iron_angle_plate_bracket_block", () -> new AnglePlateBracketBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
+    public static final DeferredHolder<Block, Block> DARK_IRON_ANGLE_PLATE_BRACKET = Registration.block("dark_iron_angle_plate_bracket_block", () -> new AnglePlateBracketBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
     // weathering props from the trapdoor, waxed from the grate - as these always have been
     public static final CopperFamily COPPER_ANGLE_PLATE_BRACKETS = CopperFamily.register("copper_angle_plate_bracket_block",
             COPPER_TRAPDOORS::props, WeatheringAnglePlateBracketBlock::new, COPPER_GRATES::props, AnglePlateBracketBlock::new);
 
 
     // corner plate bracket
-    public static final DeferredHolder<Block, Block> IRON_CORNER_PLATE_BRACKET = Registration.BLOCKS.register("iron_corner_plate_bracket_block", () -> new CornerPlateBracketBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
-    public static final DeferredHolder<Block, Block> DARK_IRON_CORNER_PLATE_BRACKET = Registration.BLOCKS.register("dark_iron_corner_plate_bracket_block", () -> new CornerPlateBracketBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
+    public static final DeferredHolder<Block, Block> IRON_CORNER_PLATE_BRACKET = Registration.block("iron_corner_plate_bracket_block", () -> new CornerPlateBracketBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
+    public static final DeferredHolder<Block, Block> DARK_IRON_CORNER_PLATE_BRACKET = Registration.block("dark_iron_corner_plate_bracket_block", () -> new CornerPlateBracketBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)));
 
     // weathering props from the trapdoor, waxed from the grate - as these always have been
     public static final CopperFamily COPPER_CORNER_PLATE_BRACKETS = CopperFamily.register("copper_corner_plate_bracket_block",
             COPPER_TRAPDOORS::props, WeatheringCornerPlateBracketBlock::new, COPPER_GRATES::props, CornerPlateBracketBlock::new);
 
     // hay patches
-    public static final DeferredHolder<Block, Block> HAY_PATCH = Registration.BLOCKS.register("hay_patch_block", () -> new CarpetBlock(Properties.ofFullCopy(Blocks.YELLOW_CARPET)));
+    public static final DeferredHolder<Block, Block> HAY_PATCH = Registration.block("hay_patch_block", () -> new CarpetBlock(Registration.copy(Blocks.YELLOW_CARPET)));
     // noOcclusion: the dirty hay texture has gaps the floor shows through. A carpet otherwise counts
     // as covering the whole top face of the block under it, which stops drawing that face - and the
     // gaps then look through a hole in the ground to the sky.
-    public static final DeferredHolder<Block, Block> DIRTY_HAY_PATCH = Registration.BLOCKS.register("dirty_hay_patch_block", () -> new CarpetBlock(Properties.ofFullCopy(Blocks.YELLOW_CARPET).noOcclusion()));
+    public static final DeferredHolder<Block, Block> DIRTY_HAY_PATCH = Registration.block("dirty_hay_patch_block", () -> new CarpetBlock(Registration.copy(Blocks.YELLOW_CARPET).noOcclusion()));
 
     // greek blocks
-    public static final DeferredHolder<Block, Block> STONE_GREEK_BLOCK = stone("stone_greek_block", () -> new FacingBlock(Properties.ofFullCopy(Blocks.STONE)));
-    public static final DeferredHolder<Block, Block> ANDESITE_GREEK_BLOCK = stone("andesite_greek_block", () -> new FacingBlock(Properties.ofFullCopy(Blocks.ANDESITE)));
-    public static final DeferredHolder<Block, Block> POLISHED_BASALT_GREEK_BLOCK = stone("polished_basalt_greek_block", () -> new FacingBlock(Properties.ofFullCopy(Blocks.POLISHED_BASALT)));
+    public static final DeferredHolder<Block, Block> STONE_GREEK_BLOCK = stone("stone_greek_block", () -> new FacingBlock(Registration.copy(Blocks.STONE)));
+    public static final DeferredHolder<Block, Block> ANDESITE_GREEK_BLOCK = stone("andesite_greek_block", () -> new FacingBlock(Registration.copy(Blocks.ANDESITE)));
+    public static final DeferredHolder<Block, Block> POLISHED_BASALT_GREEK_BLOCK = stone("polished_basalt_greek_block", () -> new FacingBlock(Registration.copy(Blocks.POLISHED_BASALT)));
 
     // Mossy polished basalt. A rotated pillar like vanilla polished basalt, so it keeps the
     // separate top and side textures rather than wrapping the side texture round every face
     // (tools/gen_mossy_textures.py).
-    public static final DeferredHolder<Block, Block> MOSSY_POLISHED_BASALT = Registration.BLOCKS.register("mossy_polished_basalt", () -> {
-        return new RotatedPillarBlock(Properties.ofFullCopy(Blocks.POLISHED_BASALT));
+    public static final DeferredHolder<Block, Block> MOSSY_POLISHED_BASALT = Registration.block("mossy_polished_basalt", () -> {
+        return new RotatedPillarBlock(Registration.copy(Blocks.POLISHED_BASALT));
     });
 
     // Dungeon doors: a vanilla wood's door reinforced, 2 blocks high, plus 3- and 4-high versions.
@@ -874,33 +874,33 @@ public class ModBlocks {
                 new Wood("dark_oak", Blocks.DARK_OAK_DOOR, BlockSetType.DARK_OAK),
                 new Wood("mangrove", Blocks.MANGROVE_DOOR, BlockSetType.MANGROVE));
         for (Wood w : woods) {
-            DUNGEON_DOORS.add(new DungeonDoor(w.name(), w.door(), 2, Registration.BLOCKS.register(w.name() + "_dungeon_door",
-                    () -> new DungeonDoorBlock(Properties.ofFullCopy(w.door()), w.setType()))));
+            DUNGEON_DOORS.add(new DungeonDoor(w.name(), w.door(), 2, Registration.block(w.name() + "_dungeon_door",
+                    () -> new DungeonDoorBlock(Registration.copy(w.door()), w.setType()))));
         }
         for (Wood w : woods) {
             for (int height : new int[]{3, 4}) {
-                DUNGEON_DOORS.add(new DungeonDoor(w.name(), w.door(), height, Registration.BLOCKS.register(w.name() + "_dungeon_door_" + height,
-                        () -> new TallDoorBlock(Properties.ofFullCopy(w.door()), w.setType(), height))));
+                DUNGEON_DOORS.add(new DungeonDoor(w.name(), w.door(), height, Registration.block(w.name() + "_dungeon_door_" + height,
+                        () -> new TallDoorBlock(Registration.copy(w.door()), w.setType(), height))));
             }
         }
     }
 
     public static final CopperFamily COPPER_DOORS = CopperFamily.register("copper_door",
             age -> age == WeatherState.UNAFFECTED
-                    ? Properties.ofFullCopy(Blocks.DARK_OAK_DOOR).mapColor(Blocks.COPPER_BLOCK.defaultMapColor()).strength(3.0F, 6.0F).sound(SoundType.COPPER)
+                    ? Registration.copy(Blocks.DARK_OAK_DOOR).mapColor(Blocks.COPPER_BLOCK.defaultMapColor()).strength(3.0F, 6.0F).sound(SoundType.COPPER)
                     : ModBlocks.COPPER_DOORS.props(WeatherState.UNAFFECTED).mapColor(COPPER_GRATES.get(age).get().defaultMapColor()),
             (age, p) -> new WeatheringCopperDoorBlock(BlockSetType.IRON, age, p),
             age -> ModBlocks.COPPER_DOORS.props(age), p -> new WaxedCopperDoorBlock(p, BlockSetType.IRON));
     // A cell door for a wall of vanilla iron bars. Vanilla iron door properties - pickaxe, 5.0
     // strength, metal sound - but it opens by hand; see IronBarsDoorBlock for why it keeps the
     // iron block set type anyway.
-    public static final DeferredHolder<Block, Block> IRON_BARS_DOOR = Registration.BLOCKS.register("iron_bars_door",
-            () -> new IronBarsDoorBlock(Properties.ofFullCopy(Blocks.IRON_DOOR)));
+    public static final DeferredHolder<Block, Block> IRON_BARS_DOOR = Registration.block("iron_bars_door",
+            () -> new IronBarsDoorBlock(Registration.copy(Blocks.IRON_DOOR)));
     // An ossuary gate: bones in a diamond lattice in a femur frame. The iron bars door's centred
     // panel and hand-opening (villagers kept out, zombies can't break it); a bone block's sound.
     // Textures: tools/gen_bone_lattice_gate_textures.py
-    public static final DeferredHolder<Block, Block> BONE_LATTICE_GATE = Registration.BLOCKS.register("bone_lattice_gate",
-            () -> new IronBarsDoorBlock(Properties.of().mapColor(MapColor.SAND).strength(2.0F).sound(SoundType.BONE_BLOCK)
+    public static final DeferredHolder<Block, Block> BONE_LATTICE_GATE = Registration.block("bone_lattice_gate",
+            () -> new IronBarsDoorBlock(Registration.props().mapColor(MapColor.SAND).strength(2.0F).sound(SoundType.BONE_BLOCK)
                     .requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.DESTROY)));
 
     // Dark iron bars, plain and lightly rusted, each with a matching cell door. Vanilla's own
@@ -909,15 +909,15 @@ public class ModBlocks {
     // only - rust as staining - and creative-only, like the tarnished dark iron grate.
     public static final List<AgedIronFamily.Age> BARS_AGES = List.of(AgedIronFamily.Age.PLAIN, AgedIronFamily.Age.TARNISHED);
     public static final AgedIronFamily DARK_IRON_BARS = AgedIronFamily.register("dark_iron_bars", BARS_AGES,
-            age -> Properties.ofFullCopy(Blocks.IRON_BARS), IronBarsBlock::new);
+            age -> Registration.copy(Blocks.IRON_BARS), IronBarsBlock::new);
     // a vanilla ladder in every way but its look: a 3D model of dark iron rails and rungs, inside
     // the ladder's own shape. Iron bars' toughness, and like them it wants a pickaxe.
-    public static final DeferredHolder<Block, Block> DARK_IRON_LADDER = Registration.BLOCKS.register("dark_iron_ladder",
-            () -> new LadderBlock(Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
+    public static final DeferredHolder<Block, Block> DARK_IRON_LADDER = Registration.block("dark_iron_ladder",
+            () -> new LadderBlock(Registration.props().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
                     .strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
     // the bars' cell doors, one per bars age
     public static final AgedIronFamily DARK_IRON_BARS_DOORS = AgedIronFamily.register("dark_iron_bars_door", BARS_AGES,
-            age -> Properties.ofFullCopy(Blocks.IRON_DOOR), IronBarsDoorBlock::new);
+            age -> Registration.copy(Blocks.IRON_DOOR), IronBarsDoorBlock::new);
 
     // Sharpened logs: the point of a palisade stake, set on the end of a log, one per vanilla wood.
     // Named after the stripped block they are crafted from, in vanilla's own words for it (log,
@@ -949,77 +949,77 @@ public class ModBlocks {
      */
     private static DeferredHolder<Block, Block> sharpened(String log, MapColor mapColor, SoundType sound, boolean burns) {
         Supplier<Properties> wood = () -> {
-            Properties properties = Properties.of().mapColor(mapColor).instrument(NoteBlockInstrument.BASS)
+            Properties properties = Registration.props().mapColor(mapColor).instrument(NoteBlockInstrument.BASS)
                     .strength(2.0F).sound(sound);
             return burns ? properties.ignitedByLava() : properties;
         };
-        DeferredHolder<Block, Block> block = Registration.BLOCKS.register("sharpened_" + log, () -> new PyramidBlock(wood.get()));
+        DeferredHolder<Block, Block> block = Registration.block("sharpened_" + log, () -> new PyramidBlock(wood.get()));
         SHARPENED_LOGS.add(block);
         String name = log.substring(0, log.lastIndexOf('_'));
-        CHEVALS_DE_FRISE.add(Registration.BLOCKS.register(name + "_cheval_de_frise",
+        CHEVALS_DE_FRISE.add(Registration.block(name + "_cheval_de_frise",
                 () -> new ChevalDeFriseBlock(wood.get().noOcclusion())));
-        WALKWAY_BRACKETS.add(Registration.BLOCKS.register(name + "_walkway_bracket",
+        WALKWAY_BRACKETS.add(Registration.block(name + "_walkway_bracket",
                 () -> new WalkwayBracketBlock(wood.get())));
         return block;
     }
 
 
-    // Spikes: iron bars' strength and sound. Not Properties.ofFullCopy(IRON_BARS): that carries
+    // Spikes: iron bars' strength and sound. Not Registration.copy(IRON_BARS): that carries
     // noOcclusion, which would stop the plate's underside ever culling against the floor.
-    public static final DeferredHolder<Block, Block> IRON_SPIKES = Registration.BLOCKS.register("iron_spikes",
-            () -> new SpikesBlock(Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
+    public static final DeferredHolder<Block, Block> IRON_SPIKES = Registration.block("iron_spikes",
+            () -> new SpikesBlock(Registration.props().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
                     .strength(5.0F, 6.0F).sound(SoundType.METAL)));
-    public static final DeferredHolder<Block, Block> DARK_IRON_SPIKES = Registration.BLOCKS.register("dark_iron_spikes",
-            () -> new SpikesBlock(Properties.ofFullCopy(IRON_SPIKES.get())));
+    public static final DeferredHolder<Block, Block> DARK_IRON_SPIKES = Registration.block("dark_iron_spikes",
+            () -> new SpikesBlock(Registration.copy(IRON_SPIKES.get())));
 
     // Portcullis: lattice cells that join into a gate, and the winch above that raises it. See
     // PortcullisWinchBlock for how the two find each other. Iron bars' strength, and noOcclusion
     // on the lattice because the gate is mostly holes.
-    public static final DeferredHolder<Block, Block> PORTCULLIS = Registration.BLOCKS.register("portcullis",
-            () -> new PortcullisBlock(Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
+    public static final DeferredHolder<Block, Block> PORTCULLIS = Registration.block("portcullis",
+            () -> new PortcullisBlock(Registration.props().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
                     .strength(5.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
-    public static final DeferredHolder<Block, Block> PORTCULLIS_WINCH = Registration.BLOCKS.register("portcullis_winch",
-            () -> new PortcullisWinchBlock(Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
+    public static final DeferredHolder<Block, Block> PORTCULLIS_WINCH = Registration.block("portcullis_winch",
+            () -> new PortcullisWinchBlock(Registration.props().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
                     .strength(5.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
 
     // Dungeon furniture: props with moving parts, modelled in Blockbench (blockbench/*.bbmodel,
     // built into models by tools/bbmodel_to_block_models.py)
-    public static final DeferredHolder<Block, Block> STONE_SARCOPHAGUS = Registration.BLOCKS.register("stone_sarcophagus",
-            () -> new SarcophagusBlock(Properties.ofFullCopy(Blocks.STONE_BRICKS)));
-    public static final DeferredHolder<Block, Block> DEEPSLATE_SARCOPHAGUS = Registration.BLOCKS.register("deepslate_sarcophagus",
-            () -> new SarcophagusBlock(Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS)));
+    public static final DeferredHolder<Block, Block> STONE_SARCOPHAGUS = Registration.block("stone_sarcophagus",
+            () -> new SarcophagusBlock(Registration.copy(Blocks.STONE_BRICKS)));
+    public static final DeferredHolder<Block, Block> DEEPSLATE_SARCOPHAGUS = Registration.block("deepslate_sarcophagus",
+            () -> new SarcophagusBlock(Registration.copy(Blocks.DEEPSLATE_BRICKS)));
     // An altar three blocks wide, placed and broken as one; pistons cannot split it.
-    public static final DeferredHolder<Block, Block> DEEPSLATE_ALTAR = Registration.BLOCKS.register("deepslate_altar",
-            () -> new AltarBlock(Properties.ofFullCopy(Blocks.POLISHED_DEEPSLATE).noOcclusion().pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<Block, Block> DEEPSLATE_ALTAR = Registration.block("deepslate_altar",
+            () -> new AltarBlock(Registration.copy(Blocks.POLISHED_DEEPSLATE).noOcclusion().pushReaction(PushReaction.BLOCK)));
     // An old copper bowl, green with age, that holds nothing, blood, or soul fire (light 10). Copper
     // so it reads as a vessel set on the altar, not a lump of the altar's own stone.
-    public static final DeferredHolder<Block, Block> COPPER_OFFERING_BOWL = Registration.BLOCKS.register("copper_offering_bowl",
-            () -> new OfferingBowlBlock(Properties.ofFullCopy(Blocks.OXIDIZED_COPPER).noOcclusion()
+    public static final DeferredHolder<Block, Block> COPPER_OFFERING_BOWL = Registration.block("copper_offering_bowl",
+            () -> new OfferingBowlBlock(Registration.copy(Blocks.OXIDIZED_COPPER).noOcclusion()
                     .lightLevel(OfferingBowlBlock.LIGHT_EMISSION)));
-    public static final DeferredHolder<Block, Block> IRON_MAIDEN = Registration.BLOCKS.register("iron_maiden",
-            () -> new IronMaidenBlock(Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
+    public static final DeferredHolder<Block, Block> IRON_MAIDEN = Registration.block("iron_maiden",
+            () -> new IronMaidenBlock(Registration.props().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
                     .strength(5.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
-    public static final DeferredHolder<Block, Block> GIBBET = Registration.BLOCKS.register("gibbet",
-            () -> new GibbetBlock(Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
+    public static final DeferredHolder<Block, Block> GIBBET = Registration.block("gibbet",
+            () -> new GibbetBlock(Registration.props().mapColor(MapColor.METAL).requiresCorrectToolForDrops()
                     .strength(5.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
     // the pillory and the rack, dark oak, each empty and with a skeleton in it: the occupied one is
     // the same block with other models. Wood's strength and sound, and no tool needed.
-    public static final DeferredHolder<Block, Block> PILLORY = Registration.BLOCKS.register("pillory",
+    public static final DeferredHolder<Block, Block> PILLORY = Registration.block("pillory",
             () -> new PilloryBlock(tortureWood()));
-    public static final DeferredHolder<Block, Block> OCCUPIED_PILLORY = Registration.BLOCKS.register("occupied_pillory",
+    public static final DeferredHolder<Block, Block> OCCUPIED_PILLORY = Registration.block("occupied_pillory",
             () -> new PilloryBlock(tortureWood()));
-    public static final DeferredHolder<Block, Block> TORTURE_RACK = Registration.BLOCKS.register("torture_rack",
+    public static final DeferredHolder<Block, Block> TORTURE_RACK = Registration.block("torture_rack",
             () -> new TortureRackBlock(tortureWood()));
-    public static final DeferredHolder<Block, Block> OCCUPIED_TORTURE_RACK = Registration.BLOCKS.register("occupied_torture_rack",
+    public static final DeferredHolder<Block, Block> OCCUPIED_TORTURE_RACK = Registration.block("occupied_torture_rack",
             () -> new TortureRackBlock(tortureWood()));
     // Racks in the brazier's ironwork, with the brazier's leniency: no tool needed to take one
     // down. The firewood rack is mostly logs to look at and to hit, so wood's strength and sound;
     // the weapon rack is all iron, and holds its weapons in a block entity.
-    public static final DeferredHolder<Block, Block> FIREWOOD_RACK = Registration.BLOCKS.register("firewood_rack",
-            () -> new FirewoodRackBlock(Properties.of().mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS)
+    public static final DeferredHolder<Block, Block> FIREWOOD_RACK = Registration.block("firewood_rack",
+            () -> new FirewoodRackBlock(Registration.props().mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS)
                     .forceSolidOn().strength(2.0F).sound(SoundType.WOOD).noOcclusion()));
-    public static final DeferredHolder<Block, Block> WEAPON_RACK = Registration.BLOCKS.register("weapon_rack",
-            () -> new WeaponRackBlock(Properties.of().mapColor(MapColor.METAL)
+    public static final DeferredHolder<Block, Block> WEAPON_RACK = Registration.block("weapon_rack",
+            () -> new WeaponRackBlock(Registration.props().mapColor(MapColor.METAL)
                     .forceSolidOn().strength(3.5F).sound(SoundType.METAL).noOcclusion()));
 
     // Coffins: the sarcophagus in wood - the same block entity, sealing and guardian - with a
@@ -1031,35 +1031,35 @@ public class ModBlocks {
     public static final DeferredHolder<Block, Block> MANGROVE_COFFIN = coffin("mangrove", Blocks.MANGROVE_PLANKS);
 
     private static DeferredHolder<Block, Block> coffin(String wood, Block planks) {
-        DeferredHolder<Block, Block> block = Registration.BLOCKS.register(wood + "_coffin",
-                () -> new CoffinBlock(Properties.ofFullCopy(planks)));
+        DeferredHolder<Block, Block> block = Registration.block(wood + "_coffin",
+                () -> new CoffinBlock(Registration.copy(planks)));
         COFFINS.add(block);
         return block;
     }
 
     // A skull on a pike, two blocks tall. Wood's strength and sound, spelled out: see the note on
     // the sharpened logs about copying a log's properties.
-    public static final DeferredHolder<Block, Block> SKULL_PIKE = Registration.BLOCKS.register("skull_pike",
-            () -> new TallPropBlock(Properties.of().mapColor(MapColor.PODZOL).instrument(NoteBlockInstrument.BASS)
+    public static final DeferredHolder<Block, Block> SKULL_PIKE = Registration.block("skull_pike",
+            () -> new TallPropBlock(Registration.props().mapColor(MapColor.PODZOL).instrument(NoteBlockInstrument.BASS)
                     .strength(2.0F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.DESTROY),
                     TallPropBlock.PIKE_POLE, TallPropBlock.PIKE_SKULL));
     // other heads on the same pike, the same size as the skull: a zombie's, and Steve's, fresh
-    public static final DeferredHolder<Block, Block> ZOMBIE_HEAD_PIKE = Registration.BLOCKS.register("zombie_head_pike",
-            () -> new TallPropBlock(Properties.ofFullCopy(SKULL_PIKE.get()), TallPropBlock.PIKE_POLE, TallPropBlock.PIKE_SKULL));
-    public static final DeferredHolder<Block, Block> BLOODY_STEVE_HEAD_PIKE = Registration.BLOCKS.register("bloody_steve_head_pike",
-            () -> new TallPropBlock(Properties.ofFullCopy(SKULL_PIKE.get()), TallPropBlock.PIKE_POLE, TallPropBlock.PIKE_SKULL));
+    public static final DeferredHolder<Block, Block> ZOMBIE_HEAD_PIKE = Registration.block("zombie_head_pike",
+            () -> new TallPropBlock(Registration.copy(SKULL_PIKE.get()), TallPropBlock.PIKE_POLE, TallPropBlock.PIKE_SKULL));
+    public static final DeferredHolder<Block, Block> BLOODY_STEVE_HEAD_PIKE = Registration.block("bloody_steve_head_pike",
+            () -> new TallPropBlock(Registration.copy(SKULL_PIKE.get()), TallPropBlock.PIKE_POLE, TallPropBlock.PIKE_SKULL));
 
     // The secret passage: a torch sconce that is a lever, doors that are wall until redstone opens
     // them, and a pedestal to put the prize on. The lever sconce copies the torch sconce's
     // properties exactly, so nothing about it gives it away.
-    public static final DeferredHolder<Block, Block> LEVER_SCONCE = Registration.BLOCKS.register("lever_sconce",
-            () -> new LeverSconceBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)
-                    .noCollission().lightLevel(state -> 14).sound(SoundType.WOOD)));
-    public static final DeferredHolder<Block, Block> PEDESTAL = Registration.BLOCKS.register("pedestal",
-            () -> new PedestalBlock(Properties.ofFullCopy(Blocks.POLISHED_ANDESITE).noOcclusion()));
+    public static final DeferredHolder<Block, Block> LEVER_SCONCE = Registration.block("lever_sconce",
+            () -> new LeverSconceBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)
+                    .noCollision().lightLevel(state -> 14).sound(SoundType.WOOD)));
+    public static final DeferredHolder<Block, Block> PEDESTAL = Registration.block("pedestal",
+            () -> new PedestalBlock(Registration.copy(Blocks.POLISHED_ANDESITE).noOcclusion()));
     // the same pedestal in polished blackstone, for the dark deep levels
-    public static final DeferredHolder<Block, Block> BLACKSTONE_PEDESTAL = Registration.BLOCKS.register("blackstone_pedestal",
-            () -> new PedestalBlock(Properties.ofFullCopy(Blocks.POLISHED_BLACKSTONE).noOcclusion()));
+    public static final DeferredHolder<Block, Block> BLACKSTONE_PEDESTAL = Registration.block("blackstone_pedestal",
+            () -> new PedestalBlock(Registration.copy(Blocks.POLISHED_BLACKSTONE).noOcclusion()));
     // One hidden door per wall stone Dungeons2 builds in - its motifs' walls, and the cracked and
     // mossy stone bricks its weathering turns them into - each copying its stone's properties.
     public static final Map<DeferredHolder<Block, Block>, Supplier<Block>> HIDDEN_DOORS = new LinkedHashMap<>();
@@ -1076,46 +1076,46 @@ public class ModBlocks {
     /** Registers "<source>_hidden_door", singular like the capstones: stone_brick_hidden_door. */
     private static void hiddenDoor(String source, Supplier<Block> block) {
         String name = source.endsWith("bricks") ? source.substring(0, source.length() - 1) : source;
-        HIDDEN_DOORS.put(Registration.BLOCKS.register(name + "_hidden_door",
-                () -> new HiddenDoorBlock(Properties.ofFullCopy(block.get()).noOcclusion().pushReaction(PushReaction.DESTROY))), block);
+        HIDDEN_DOORS.put(Registration.block(name + "_hidden_door",
+                () -> new HiddenDoorBlock(Registration.copy(block.get()).noOcclusion().pushReaction(PushReaction.DESTROY))), block);
     }
 
     // Loose stone chips strewn on a floor, a carpet that thickens as more is laid on it: it needs
     // something under it.
-    public static final DeferredHolder<Block, Block> RUBBLE_SCATTER = Registration.BLOCKS.register("rubble_scatter",
-            () -> new RubbleScatterBlock(Properties.of().mapColor(MapColor.STONE).strength(0.5F).sound(SoundType.STONE)
+    public static final DeferredHolder<Block, Block> RUBBLE_SCATTER = Registration.block("rubble_scatter",
+            () -> new RubbleScatterBlock(Registration.props().mapColor(MapColor.STONE).strength(0.5F).sound(SoundType.STONE)
                     .noOcclusion().pushReaction(PushReaction.DESTROY)));
     // the same, chips of broken red brick: its models are the rubble scatter's, retextured
-    public static final DeferredHolder<Block, Block> BRICK_RUBBLE_SCATTER = Registration.BLOCKS.register("brick_rubble_scatter",
-            () -> new RubbleScatterBlock(Properties.of().mapColor(MapColor.COLOR_RED).strength(0.5F).sound(SoundType.STONE)
+    public static final DeferredHolder<Block, Block> BRICK_RUBBLE_SCATTER = Registration.block("brick_rubble_scatter",
+            () -> new RubbleScatterBlock(Registration.props().mapColor(MapColor.COLOR_RED).strength(0.5F).sound(SoundType.STONE)
                     .noOcclusion().pushReaction(PushReaction.DESTROY)));
 
     // Gargoyles: the Monster Manual's gargoyle mob, its own model baked in stone
     // (tools/entity_model.py). Stone's properties, the need for a pickaxe included.
-    public static final DeferredHolder<Block, Block> PERCHED_GARGOYLE = Registration.BLOCKS.register("perched_gargoyle",
-            () -> new StatueBlock(Properties.ofFullCopy(Blocks.STONE).noOcclusion(), 2, 2, 14, 14, 15.5));
-    public static final DeferredHolder<Block, Block> GARGOYLE_BUST = Registration.BLOCKS.register("gargoyle_bust",
-            () -> new StatueBlock(Properties.ofFullCopy(Blocks.STONE).noOcclusion(), 2, 4, 14, 12, 14.5));
-    public static final DeferredHolder<Block, Block> GARGOYLE_STATUE = Registration.BLOCKS.register("gargoyle_statue",
-            () -> new TallPropBlock(Properties.ofFullCopy(Blocks.STONE).noOcclusion(),
+    public static final DeferredHolder<Block, Block> PERCHED_GARGOYLE = Registration.block("perched_gargoyle",
+            () -> new StatueBlock(Registration.copy(Blocks.STONE).noOcclusion(), 2, 2, 14, 14, 15.5));
+    public static final DeferredHolder<Block, Block> GARGOYLE_BUST = Registration.block("gargoyle_bust",
+            () -> new StatueBlock(Registration.copy(Blocks.STONE).noOcclusion(), 2, 4, 14, 12, 14.5));
+    public static final DeferredHolder<Block, Block> GARGOYLE_STATUE = Registration.block("gargoyle_statue",
+            () -> new TallPropBlock(Registration.copy(Blocks.STONE).noOcclusion(),
                     Shapes.or(Block.box(1, 0, 1, 15, 3, 15), Block.box(3, 3, 3, 13, 16, 13)),
                     Block.box(2, 0, 2, 14, 15.75, 14)));
     // The same three carved in deepslate, for the deep levels: polished deepslate's properties.
-    public static final DeferredHolder<Block, Block> PERCHED_DEEPSLATE_GARGOYLE = Registration.BLOCKS.register("perched_deepslate_gargoyle",
-            () -> new StatueBlock(Properties.ofFullCopy(Blocks.POLISHED_DEEPSLATE).noOcclusion(), 2, 2, 14, 14, 15.5));
-    public static final DeferredHolder<Block, Block> DEEPSLATE_GARGOYLE_BUST = Registration.BLOCKS.register("deepslate_gargoyle_bust",
-            () -> new StatueBlock(Properties.ofFullCopy(Blocks.POLISHED_DEEPSLATE).noOcclusion(), 2, 4, 14, 12, 14.5));
-    public static final DeferredHolder<Block, Block> DEEPSLATE_GARGOYLE_STATUE = Registration.BLOCKS.register("deepslate_gargoyle_statue",
-            () -> new TallPropBlock(Properties.ofFullCopy(Blocks.POLISHED_DEEPSLATE).noOcclusion(),
+    public static final DeferredHolder<Block, Block> PERCHED_DEEPSLATE_GARGOYLE = Registration.block("perched_deepslate_gargoyle",
+            () -> new StatueBlock(Registration.copy(Blocks.POLISHED_DEEPSLATE).noOcclusion(), 2, 2, 14, 14, 15.5));
+    public static final DeferredHolder<Block, Block> DEEPSLATE_GARGOYLE_BUST = Registration.block("deepslate_gargoyle_bust",
+            () -> new StatueBlock(Registration.copy(Blocks.POLISHED_DEEPSLATE).noOcclusion(), 2, 4, 14, 12, 14.5));
+    public static final DeferredHolder<Block, Block> DEEPSLATE_GARGOYLE_STATUE = Registration.block("deepslate_gargoyle_statue",
+            () -> new TallPropBlock(Registration.copy(Blocks.POLISHED_DEEPSLATE).noOcclusion(),
                     Shapes.or(Block.box(1, 0, 1, 15, 3, 15), Block.box(3, 3, 3, 13, 16, 13)),
                     Block.box(2, 0, 2, 14, 15.75, 14)));
     // A heap of loose bones, filled in stages. Breaks quickly by hand, like a pile of anything loose.
-    public static final DeferredHolder<Block, Block> BONE_PILE = Registration.BLOCKS.register("bone_pile",
-            () -> new BonePileBlock(Properties.of().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.BONE_BLOCK)
+    public static final DeferredHolder<Block, Block> BONE_PILE = Registration.block("bone_pile",
+            () -> new BonePileBlock(Registration.props().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.BONE_BLOCK)
                     .noOcclusion().pushReaction(PushReaction.DESTROY)));
     // The bone pile's heap of skulls: the same block, its stages the skulls' heights (6px each).
-    public static final DeferredHolder<Block, Block> SKULL_PILE = Registration.BLOCKS.register("skull_pile",
-            () -> new BonePileBlock(Properties.of().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.BONE_BLOCK)
+    public static final DeferredHolder<Block, Block> SKULL_PILE = Registration.block("skull_pile",
+            () -> new BonePileBlock(Registration.props().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.BONE_BLOCK)
                     .noOcclusion().pushReaction(PushReaction.DESTROY),
                     new VoxelShape[]{Block.box(0, 0, 0, 16, 6, 16), Block.box(0, 0, 0, 16, 6, 16),
                             Block.box(0, 0, 0, 16, 11, 16), Block.box(0, 0, 0, 16, 16, 16)},
@@ -1123,74 +1123,74 @@ public class ModBlocks {
                             Block.box(0, 0, 0, 16, 6, 16), Block.box(0, 0, 0, 16, 8, 16)}));
     // Large candles, burning as vanilla candles do (CandlePropBlock): a vanilla candle's
     // properties, with each one's own light.
-    public static final DeferredHolder<Block, Block> LARGE_CANDLE = Registration.BLOCKS.register("large_candle",
+    public static final DeferredHolder<Block, Block> LARGE_CANDLE = Registration.block("large_candle",
             () -> new LargeCandleBlock(candleProperties().lightLevel(LargeCandleBlock.LIGHT_EMISSION)));
-    public static final DeferredHolder<Block, Block> HUGE_CANDLE = Registration.BLOCKS.register("huge_candle",
+    public static final DeferredHolder<Block, Block> HUGE_CANDLE = Registration.block("huge_candle",
             () -> new HugeCandleBlock(candleProperties().lightLevel(HugeCandleBlock.LIGHT_EMISSION)));
-    public static final DeferredHolder<Block, Block> CANDLE_CLUSTER = Registration.BLOCKS.register("candle_cluster",
+    public static final DeferredHolder<Block, Block> CANDLE_CLUSTER = Registration.block("candle_cluster",
             () -> new CandleClusterBlock(candleProperties().lightLevel(CandleClusterBlock.LIGHT_EMISSION)));
-    public static final DeferredHolder<Block, Block> SKULL_CANDLE = Registration.BLOCKS.register("skull_candle",
+    public static final DeferredHolder<Block, Block> SKULL_CANDLE = Registration.block("skull_candle",
             () -> new SkullCandleBlock(candleProperties().sound(SoundType.BONE_BLOCK).lightLevel(SkullCandleBlock.LIGHT_EMISSION)));
-    public static final DeferredHolder<Block, Block> BLACK_SKULL_CANDLE = Registration.BLOCKS.register("black_skull_candle",
+    public static final DeferredHolder<Block, Block> BLACK_SKULL_CANDLE = Registration.block("black_skull_candle",
             () -> new SkullCandleBlock(candleProperties().sound(SoundType.BONE_BLOCK).lightLevel(SkullCandleBlock.LIGHT_EMISSION)));
     // An iron wheel of candles hung from the ceiling. The dungeon lantern's strength and sound, but
     // like the sconces it needs no tool to take down.
-    public static final DeferredHolder<Block, Block> CHANDELIER = Registration.BLOCKS.register("chandelier",
-            () -> new ChandelierBlock(Properties.of().mapColor(MapColor.METAL).strength(3.5F).sound(SoundType.LANTERN)
+    public static final DeferredHolder<Block, Block> CHANDELIER = Registration.block("chandelier",
+            () -> new ChandelierBlock(Registration.props().mapColor(MapColor.METAL).strength(3.5F).sound(SoundType.LANTERN)
                     .lightLevel(ChandelierBlock.LIGHT_EMISSION).noOcclusion().pushReaction(PushReaction.DESTROY)));
     // Skulls and femurs instead of iron, and as easy to take down.
-    public static final DeferredHolder<Block, Block> BONE_CHANDELIER = Registration.BLOCKS.register("bone_chandelier",
-            () -> new BoneChandelierBlock(Properties.of().mapColor(MapColor.SAND).strength(2.0F).sound(SoundType.BONE_BLOCK)
+    public static final DeferredHolder<Block, Block> BONE_CHANDELIER = Registration.block("bone_chandelier",
+            () -> new BoneChandelierBlock(Registration.props().mapColor(MapColor.SAND).strength(2.0F).sound(SoundType.BONE_BLOCK)
                     .lightLevel(ChandelierBlock.LIGHT_EMISSION).noOcclusion().pushReaction(PushReaction.DESTROY)));
     // A room's centrepiece: one block whose model overhangs its neighbours. The bone chandelier's
     // strength and sound.
-    public static final DeferredHolder<Block, Block> MEDIUM_BONE_CHANDELIER = Registration.BLOCKS.register("medium_bone_chandelier",
-            () -> new MediumBoneChandelierBlock(Properties.of().mapColor(MapColor.SAND).strength(2.0F).sound(SoundType.BONE_BLOCK)
+    public static final DeferredHolder<Block, Block> MEDIUM_BONE_CHANDELIER = Registration.block("medium_bone_chandelier",
+            () -> new MediumBoneChandelierBlock(Registration.props().mapColor(MapColor.SAND).strength(2.0F).sound(SoundType.BONE_BLOCK)
                     .lightLevel(ChandelierBlock.LIGHT_EMISSION).noOcclusion().pushReaction(PushReaction.DESTROY)));
     // The iron chandelier at the medium bone chandelier's size, and the two-tier large ones, which a
     // renderer draws (LargeChandelierBlock). Each keeps its small one's strength and sound.
-    public static final DeferredHolder<Block, Block> MEDIUM_CHANDELIER = Registration.BLOCKS.register("medium_chandelier",
-            () -> new MediumChandelierBlock(Properties.of().mapColor(MapColor.METAL).strength(3.5F).sound(SoundType.LANTERN)
+    public static final DeferredHolder<Block, Block> MEDIUM_CHANDELIER = Registration.block("medium_chandelier",
+            () -> new MediumChandelierBlock(Registration.props().mapColor(MapColor.METAL).strength(3.5F).sound(SoundType.LANTERN)
                     .lightLevel(ChandelierBlock.LIGHT_EMISSION).noOcclusion().pushReaction(PushReaction.DESTROY)));
-    public static final DeferredHolder<Block, Block> LARGE_CHANDELIER = Registration.BLOCKS.register("large_chandelier",
-            () -> new LargeChandelierBlock(Properties.of().mapColor(MapColor.METAL).strength(3.5F).sound(SoundType.LANTERN)
+    public static final DeferredHolder<Block, Block> LARGE_CHANDELIER = Registration.block("large_chandelier",
+            () -> new LargeChandelierBlock(Registration.props().mapColor(MapColor.METAL).strength(3.5F).sound(SoundType.LANTERN)
                     .lightLevel(ChandelierBlock.LIGHT_EMISSION).noOcclusion().pushReaction(PushReaction.DESTROY),
                     LargeChandelierBlock.IRON_SHAPE, LargeChandelierBlock.IRON_WICKS));
-    public static final DeferredHolder<Block, Block> LARGE_BONE_CHANDELIER = Registration.BLOCKS.register("large_bone_chandelier",
-            () -> new LargeChandelierBlock(Properties.of().mapColor(MapColor.SAND).strength(2.0F).sound(SoundType.BONE_BLOCK)
+    public static final DeferredHolder<Block, Block> LARGE_BONE_CHANDELIER = Registration.block("large_bone_chandelier",
+            () -> new LargeChandelierBlock(Registration.props().mapColor(MapColor.SAND).strength(2.0F).sound(SoundType.BONE_BLOCK)
                     .lightLevel(ChandelierBlock.LIGHT_EMISSION).noOcclusion().pushReaction(PushReaction.DESTROY),
                     LargeChandelierBlock.BONE_SHAPE, LargeChandelierBlock.BONE_WICKS));
     // Leaded stained glass that stacks into a lancet window, and a broken one for a ruined church.
     // A glass pane's strength and sound; textures from tools/gen_stained_glass_window_textures.py
-    public static final DeferredHolder<Block, Block> STAINED_GLASS_WINDOW = Registration.BLOCKS.register("stained_glass_window",
-            () -> new StainedGlassWindowBlock(Properties.ofFullCopy(Blocks.GLASS_PANE)));
-    public static final DeferredHolder<Block, Block> BROKEN_STAINED_GLASS_WINDOW = Registration.BLOCKS.register("broken_stained_glass_window",
-            () -> new StainedGlassWindowBlock(Properties.ofFullCopy(Blocks.GLASS_PANE)));
+    public static final DeferredHolder<Block, Block> STAINED_GLASS_WINDOW = Registration.block("stained_glass_window",
+            () -> new StainedGlassWindowBlock(Registration.copy(Blocks.GLASS_PANE)));
+    public static final DeferredHolder<Block, Block> BROKEN_STAINED_GLASS_WINDOW = Registration.block("broken_stained_glass_window",
+            () -> new StainedGlassWindowBlock(Registration.copy(Blocks.GLASS_PANE)));
     // A dark iron floor grate over a pit of soul fire, giving off soul mist; the grate's strength.
     // Put out and relit like a campfire (SoulVentBlock).
-    public static final DeferredHolder<Block, Block> SOUL_VENT = Registration.BLOCKS.register("soul_vent",
-            () -> new SoulVentBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F).noOcclusion()
+    public static final DeferredHolder<Block, Block> SOUL_VENT = Registration.block("soul_vent",
+            () -> new SoulVentBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F).noOcclusion()
                     .lightLevel(SoulVentBlock.LIGHT_EMISSION)));
     // Dark iron plate that a giant chain is fixed to, centre to centre with another anchor; drawn
     // by ChainRenderer, not a block entity renderer. The grate's strength.
-    public static final DeferredHolder<Block, Block> CHAIN_ANCHOR = Registration.BLOCKS.register("chain_anchor",
-            () -> new ChainAnchorBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F)
+    public static final DeferredHolder<Block, Block> CHAIN_ANCHOR = Registration.block("chain_anchor",
+            () -> new ChainAnchorBlock(Registration.props().mapColor(MapColor.METAL).strength(1.5F, 6.0F)
                     .sound(SoundType.CHAIN).requiresCorrectToolForDrops()));
     // Chain fixtures, hung as blocks under a vanilla chain or from a ceiling, as a lantern hangs. On
     // a swinging chain they are its fixture instead (SwingingChainBlock#use), drawn from the same
     // models. The chandelier's strength and leniency. Each shape is its model's: a thin chain or
     // eye above, the fixture's bulk below.
-    public static final DeferredHolder<Block, Block> MANACLES = Registration.BLOCKS.register("manacles",
+    public static final DeferredHolder<Block, Block> MANACLES = Registration.block("manacles",
             () -> new HangingFixtureBlock(fixtureProperties(SoundType.CHAIN),
                     Shapes.or(Block.box(6, 7, 6, 10, 16, 10), Block.box(0, 0, 5.5, 14.5, 7.5, 10.5))));
-    public static final DeferredHolder<Block, Block> MEAT_HOOK = Registration.BLOCKS.register("meat_hook",
+    public static final DeferredHolder<Block, Block> MEAT_HOOK = Registration.block("meat_hook",
             () -> new HangingFixtureBlock(fixtureProperties(SoundType.CHAIN),
                     Shapes.or(Block.box(6.5, 7.5, 6.5, 9.5, 16, 9.5), Block.box(5.5, 2, 5.5, 10.5, 7.5, 10.5))));
-    public static final DeferredHolder<Block, Block> CENSER = Registration.BLOCKS.register("censer",
+    public static final DeferredHolder<Block, Block> CENSER = Registration.block("censer",
             () -> new CenserBlock(fixtureProperties(SoundType.LANTERN).lightLevel(CenserBlock.LIGHT_EMISSION),
                     Shapes.or(Block.box(7, 10, 7, 9, 16, 9), Block.box(5, 1.5, 5, 11, 10, 11))));
     // An open iron basket of burning logs, on the brazier's FIRE states and light levels
-    public static final DeferredHolder<Block, Block> FIRE_BASKET = Registration.BLOCKS.register("fire_basket",
+    public static final DeferredHolder<Block, Block> FIRE_BASKET = Registration.block("fire_basket",
             () -> new FireBasketBlock(fixtureProperties(SoundType.LANTERN).lightLevel(FireBasketBlock.LIGHT_EMISSION)));
     // Duckboards: a plank walkway over mud or water, in three woods; planks' properties
     public static final List<DeferredHolder<Block, Block>> DUCKBOARDS = new ArrayList<>();
@@ -1199,8 +1199,8 @@ public class ModBlocks {
     public static final DeferredHolder<Block, Block> DARK_OAK_DUCKBOARDS = duckboards("dark_oak", Blocks.DARK_OAK_PLANKS);
 
     private static DeferredHolder<Block, Block> duckboards(String wood, Block planks) {
-        DeferredHolder<Block, Block> block = Registration.BLOCKS.register(wood + "_duckboards",
-                () -> new DuckboardBlock(Properties.ofFullCopy(planks).noOcclusion()));
+        DeferredHolder<Block, Block> block = Registration.block(wood + "_duckboards",
+                () -> new DuckboardBlock(Registration.copy(planks).noOcclusion()));
         DUCKBOARDS.add(block);
         return block;
     }
@@ -1216,32 +1216,32 @@ public class ModBlocks {
 
     private static DeferredHolder<Block, Block> bench(String stone, Supplier<Block> bricks) {
         DeferredHolder<Block, Block> block = stone(stone + "_bench",
-                () -> new StoneBenchBlock(Properties.ofFullCopy(bricks.get()).noOcclusion()));
+                () -> new StoneBenchBlock(Registration.copy(bricks.get()).noOcclusion()));
         BENCHES.add(block);
         return block;
     }
 
     // A carved stone slab door, two blocks tall, that grinds sideways into the wall to open; drawn by
     // TombDoorRenderer. Smooth stone's properties.
-    public static final DeferredHolder<Block, Block> TOMB_DOOR = Registration.BLOCKS.register("tomb_door",
-            () -> new TombDoorBlock(Properties.ofFullCopy(Blocks.SMOOTH_STONE).noOcclusion().pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<Block, Block> TOMB_DOOR = Registration.block("tomb_door",
+            () -> new TombDoorBlock(Registration.copy(Blocks.SMOOTH_STONE).noOcclusion().pushReaction(PushReaction.BLOCK)));
     // A terracotta oil lamp on a bail and chain; a clay pot's sound, the fixtures' strength
-    public static final DeferredHolder<Block, Block> HANGING_OIL_LAMP = Registration.BLOCKS.register("hanging_oil_lamp",
+    public static final DeferredHolder<Block, Block> HANGING_OIL_LAMP = Registration.block("hanging_oil_lamp",
             () -> new HangingOilLampBlock(fixtureProperties(SoundType.DECORATED_POT).lightLevel(HangingOilLampBlock.LIGHT_EMISSION)));
 
     // A cauldron of coloured brew at a boil. Vanilla cauldron's properties exactly, so it needs a
     // pickaxe to drop, as a cauldron does (tagged by hand in ModBlockTagGenerator).
-    public static final DeferredHolder<Block, Block> BUBBLING_CAULDRON = Registration.BLOCKS.register("bubbling_cauldron",
-            () -> new BubblingCauldronBlock(Properties.ofFullCopy(Blocks.CAULDRON)));
+    public static final DeferredHolder<Block, Block> BUBBLING_CAULDRON = Registration.block("bubbling_cauldron",
+            () -> new BubblingCauldronBlock(Registration.copy(Blocks.CAULDRON)));
 
     private static Properties fixtureProperties(SoundType sound) {
-        return Properties.of().mapColor(MapColor.METAL).strength(3.5F).sound(sound).noOcclusion()
+        return Registration.props().mapColor(MapColor.METAL).strength(3.5F).sound(sound).noOcclusion()
                 .pushReaction(PushReaction.DESTROY);
     }
 
     /** A vanilla candle's: wax, gone at a touch, broken rather than pushed by a piston. */
     private static Properties candleProperties() {
-        return Properties.of().mapColor(MapColor.SAND).strength(0.1F).sound(SoundType.CANDLE).noOcclusion()
+        return Registration.props().mapColor(MapColor.SAND).strength(0.1F).sound(SoundType.CANDLE).noOcclusion()
                 .pushReaction(PushReaction.DESTROY);
     }
 
@@ -1249,8 +1249,8 @@ public class ModBlocks {
     // copy(STONE) alone left canOcclude=true, which is wrong for a 6px-tall sprawl: it culled the
     // neighbouring faces, shaded the bones as if they filled the cell, and hid the water of a
     // waterlogged skeleton entirely. noOcclusion() is what makes the waterlogging visible.
-    public static final DeferredHolder<Block, Block> SKELETON = Registration.BLOCKS.register("skeleton",
-            () -> new SkeletonBlock(Block.Properties.ofFullCopy(Blocks.STONE).noOcclusion().sound(SoundType.BONE_BLOCK)));
+    public static final DeferredHolder<Block, Block> SKELETON = Registration.block("skeleton",
+            () -> new SkeletonBlock(Registration.copy(Blocks.STONE).noOcclusion().sound(SoundType.BONE_BLOCK)));
     
     // Capstones: the pyramid point in a stone, to cap a pillar, a tower or a gatepost. One for
     // every overworld bricks block (chiseled ones excepted - their carving would be sliced
@@ -1290,8 +1290,8 @@ public class ModBlocks {
     /** Registers "<source>_capstone", singular like vanilla's stairs: stone_bricks -> stone_brick_capstone. */
     private static void capstone(String source, Supplier<Block> block) {
         String name = source.endsWith("bricks") ? source.substring(0, source.length() - 1) : source;
-        CAPSTONES.put(Registration.BLOCKS.register(name + "_capstone",
-                () -> new PyramidBlock(Properties.ofFullCopy(block.get()))), block);
+        CAPSTONES.put(Registration.block(name + "_capstone",
+                () -> new PyramidBlock(Registration.copy(block.get()))), block);
     }
 
     // Tapestries: woven scenes hung on a rod, 4 wide and 3 tall, each pristine and worn (textures:
@@ -1307,9 +1307,9 @@ public class ModBlocks {
     public static final DeferredHolder<Block, Block> WORN_SUMMONING_TAPESTRY = tapestry("worn_summoning_tapestry");
 
     private static DeferredHolder<Block, Block> tapestry(String name) {
-        DeferredHolder<Block, Block> block = Registration.BLOCKS.register(name,
-                () -> new TapestryBlock(Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.8F).sound(SoundType.WOOL)
-                        .noCollission().noOcclusion().ignitedByLava().pushReaction(PushReaction.DESTROY)));
+        DeferredHolder<Block, Block> block = Registration.block(name,
+                () -> new TapestryBlock(Registration.props().mapColor(MapColor.COLOR_BLUE).strength(0.8F).sound(SoundType.WOOL)
+                        .noCollision().noOcclusion().ignitedByLava().pushReaction(PushReaction.DESTROY)));
         TAPESTRIES.add(block);
         return block;
     }
@@ -1334,8 +1334,8 @@ public class ModBlocks {
 
     /** Registers "crumbling_<source>": crumbling_stone_bricks, as vanilla says cracked_stone_bricks. */
     private static void crumblingFloor(String source, Supplier<Block> block) {
-        CRUMBLING_FLOORS.put(Registration.BLOCKS.register("crumbling_" + source,
-                () -> new CrumblingFloorBlock(Properties.ofFullCopy(block.get()))), block);
+        CRUMBLING_FLOORS.put(Registration.block("crumbling_" + source,
+                () -> new CrumblingFloorBlock(Registration.copy(block.get()))), block);
     }
 
     // Catacomb niches: a burial recess in a wall, with a skull and bones in it. A curated handful of
@@ -1368,7 +1368,7 @@ public class ModBlocks {
     }
 
     private static DeferredHolder<Block, Block> shelf(String id, DeferredHolder<Block, Block> left, DeferredHolder<Block, Block> right, Supplier<Block> source) {
-        DeferredHolder<Block, Block> block = stone(id, () -> new ShelfBlock(Properties.ofFullCopy(left.get()).noOcclusion()));
+        DeferredHolder<Block, Block> block = stone(id, () -> new ShelfBlock(Registration.copy(left.get()).noOcclusion()));
         SHELVES.add(new Shelf(block, left, right, source));
         return block;
     }
@@ -1392,8 +1392,8 @@ public class ModBlocks {
     /** Registers "<source>_catacomb_niche", singular like the capstones: stone_brick_catacomb_niche. */
     private static void catacombNiche(String source, Supplier<Block> block) {
         String name = source.endsWith("bricks") ? source.substring(0, source.length() - 1) : source;
-        CATACOMB_NICHES.put(Registration.BLOCKS.register(name + "_catacomb_niche",
-                () -> new CatacombNicheBlock(Properties.ofFullCopy(block.get()).lightLevel(CatacombNicheBlock::lightOf))), block);
+        CATACOMB_NICHES.put(Registration.block(name + "_catacomb_niche",
+                () -> new CatacombNicheBlock(Registration.copy(block.get()).lightLevel(CatacombNicheBlock::lightOf))), block);
     }
 
     // ------------------------------------------------------------------
@@ -1406,8 +1406,8 @@ public class ModBlocks {
     public static final List<DecorType.DecorBlock> DECOR = new ArrayList<>();
 
     private static void decor(ModMaterials.Material material, DecorType type, Block propsFrom) {
-        DECOR.add(new DecorType.DecorBlock(material, type, Registration.BLOCKS.register(type.id(material),
-                () -> type.create(Properties.ofFullCopy(propsFrom)))));
+        DECOR.add(new DecorType.DecorBlock(material, type, Registration.block(type.id(material),
+                () -> type.create(Registration.copy(propsFrom)))));
     }
 
     static {
@@ -1437,7 +1437,7 @@ public class ModBlocks {
     }
 
     private static Properties tortureWood() {
-        return Properties.of().mapColor(MapColor.COLOR_BROWN).strength(2.5F, 3.0F).sound(SoundType.WOOD)
+        return Registration.props().mapColor(MapColor.COLOR_BROWN).strength(2.5F, 3.0F).sound(SoundType.WOOD)
                 .ignitedByLava().noOcclusion();
     }
 

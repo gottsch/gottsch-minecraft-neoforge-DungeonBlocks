@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "dungeonblocks:gravel_brick"
-  },
+  "ingredient": "dungeonblocks:gravel_brick",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:gravel_brick_capstone"
   }
 }

@@ -19,6 +19,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -100,7 +102,7 @@ public class HugeCandleBlock extends CandlePropBlock {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos above = context.getClickedPos().above();
         Level level = context.getLevel();
-        return above.getY() < level.getMaxBuildHeight() && level.getBlockState(above).canBeReplaced(context)
+        return above.getY() <= level.getMaxY() && level.getBlockState(above).canBeReplaced(context)
                 ? placed(defaultBlockState(), context)
                 : null;
     }
@@ -122,7 +124,7 @@ public class HugeCandleBlock extends CandlePropBlock {
             BlockState upper = level.getBlockState(above);
             if (upper.is(this)) {
                 extinguish(player, upper, level, above);
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
         return super.useWithoutItem(state, level, pos, player, hit);
@@ -139,18 +141,17 @@ public class HugeCandleBlock extends CandlePropBlock {
      * its partner's flame, so the two are lit together. Neither is lit while either is in water.
      */
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighbourPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
         boolean lower = state.getValue(HALF) == DoubleBlockHalf.LOWER;
         if (direction == (lower ? Direction.UP : Direction.DOWN)) {
             if (!neighbour.is(this) || neighbour.getValue(HALF) == state.getValue(HALF)) {
                 return Blocks.AIR.defaultBlockState();
             }
             boolean lit = neighbour.getValue(LIT) && !neighbour.getValue(WATERLOGGED) && !state.getValue(WATERLOGGED);
-            Waterlogging.tickWater(state, level, pos);
+            Waterlogging.tickWater(state, level, ticks, pos);
             return state.setValue(LIT, lit);
         }
-        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbour, random);
     }
 
     @Override
@@ -164,7 +165,7 @@ public class HugeCandleBlock extends CandlePropBlock {
      */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && state.getValue(HALF) == DoubleBlockHalf.UPPER) {
+        if (!level.isClientSide() && player.isCreative() && state.getValue(HALF) == DoubleBlockHalf.UPPER) {
             BlockPos below = pos.below();
             BlockState lower = level.getBlockState(below);
             if (lower.is(this) && lower.getValue(HALF) == DoubleBlockHalf.LOWER) {

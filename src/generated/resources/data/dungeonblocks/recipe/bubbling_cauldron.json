@@ -2,18 +2,11 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:cauldron"
-    },
-    {
-      "item": "minecraft:water_bucket"
-    },
-    {
-      "item": "minecraft:nether_wart"
-    }
+    "minecraft:cauldron",
+    "minecraft:water_bucket",
+    "minecraft:nether_wart"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:bubbling_cauldron"
   }
 }

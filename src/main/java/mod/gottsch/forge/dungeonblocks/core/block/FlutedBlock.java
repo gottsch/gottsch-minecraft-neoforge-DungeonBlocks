@@ -19,6 +19,9 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import java.net.SocketImplFactory;
 
 import net.minecraft.core.BlockPos;
@@ -76,9 +79,9 @@ public class FlutedBlock extends Block implements SimpleWaterloggedBlock {
 	}
 	
 	@Override
-	public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor levelAccessor, BlockPos pos, BlockPos p_56930_) {
-		Waterlogging.tickWater(state, levelAccessor, pos);
-		return super.updateShape(state, direction, newState, levelAccessor, pos, p_56930_);
+	public BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos p_56930_, BlockState newState, RandomSource random) {
+		Waterlogging.tickWater(state, levelAccessor, ticks, pos);
+		return super.updateShape(state, levelAccessor, ticks, pos, direction, p_56930_, newState, random);
 	}
 	
 	@Override

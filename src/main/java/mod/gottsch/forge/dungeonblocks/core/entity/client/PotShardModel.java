@@ -17,8 +17,6 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.entity.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -27,8 +25,8 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
 /**
  * Ceramic-chip models for {@link mod.gottsch.forge.dungeonblocks.core.entity.PotShardEntity} —
@@ -38,13 +36,13 @@ import net.minecraft.world.entity.Entity;
  *
  * @author Mark Gottschling on Jul 25, 2026
  */
-public class PotShardModel extends EntityModel<Entity> {
+public class PotShardModel extends EntityModel<EntityRenderState> {
 
 	/** One baked layer per shard shape variant (order matches PotShardEntity variant indices). */
 	public static final ModelLayerLocation[] LAYERS = {
-			new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "pot_shard_0"), "main"),
-			new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "pot_shard_1"), "main"),
-			new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "pot_shard_2"), "main"),
+			new ModelLayerLocation(Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "pot_shard_0"), "main"),
+			new ModelLayerLocation(Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "pot_shard_1"), "main"),
+			new ModelLayerLocation(Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "pot_shard_2"), "main"),
 	};
 
 	// per-variant {width, height, length} in pixels (16px = 1 block) — small, chunky chips
@@ -54,10 +52,8 @@ public class PotShardModel extends EntityModel<Entity> {
 			{1.5F, 1.5F, 2.5F},
 	};
 
-	private final ModelPart root;
-
 	public PotShardModel(ModelPart root) {
-		this.root = root.getChild("root");
+		super(root);
 	}
 
 	public static LayerDefinition createBodyLayer(int variant) {
@@ -71,14 +67,4 @@ public class PotShardModel extends EntityModel<Entity> {
 		return LayerDefinition.create(mesh, 16, 16);
 	}
 
-	@Override
-	public void setupAnim(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
-			float headPitch) {
-		// static geometry — the renderer applies the tumble
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		this.root.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 }

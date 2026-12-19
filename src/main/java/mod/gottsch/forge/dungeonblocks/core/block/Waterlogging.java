@@ -21,7 +21,8 @@ package mod.gottsch.forge.dungeonblocks.core.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.FluidState;
@@ -45,9 +46,9 @@ public final class Waterlogging {
     }
 
     /** For {@code updateShape}: a waterlogged block keeps its water flowing to its neighbours. */
-    public static void tickWater(BlockState state, LevelAccessor level, BlockPos pos) {
+    public static void tickWater(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos) {
         if (state.getValue(BlockStateProperties.WATERLOGGED)) {
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
     }
 

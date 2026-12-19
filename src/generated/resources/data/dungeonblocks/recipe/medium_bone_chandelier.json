@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "minecraft:bone_block"
-    },
-    "c": {
-      "item": "dungeonblocks:bone_chandelier"
-    },
-    "k": {
-      "tag": "minecraft:candles"
-    }
+    "b": "minecraft:bone_block",
+    "c": "dungeonblocks:bone_chandelier",
+    "k": "#minecraft:candles"
   },
   "pattern": [
     "kkk",
@@ -18,7 +12,6 @@
     "bbb"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:medium_bone_chandelier"
   }
 }

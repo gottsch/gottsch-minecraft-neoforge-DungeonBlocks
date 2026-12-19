@@ -22,11 +22,12 @@ import com.mojang.math.Axis;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import mod.gottsch.forge.dungeonblocks.core.entity.TomeEntity;
 import mod.gottsch.forge.dungeonblocks.core.entity.TomeVariant;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -35,16 +36,16 @@ import java.util.Map;
  * Draws a {@link TomeModel} at 32 texels to the block - the covers are 16x16 icons' worth of
  * detail, at the tapestries' density - with its foot toward whoever laid it down.
  */
-public class TomeRenderer extends EntityRenderer<TomeEntity> {
+public class TomeRenderer extends EntityRenderer<TomeEntity, TomeModel.State> {
 	/** Texels to model units (16 to the block) to the block: 32 texels a block. */
 	private static final float SCALE = 0.5F;
 	/** Lifts the back cover off the surface it lies on, which it would otherwise fight. */
 	private static final double FLOOR_CLEARANCE = 0.002D;
-	private static final Map<TomeVariant, ResourceLocation> TEXTURES = new EnumMap<>(TomeVariant.class);
+	private static final Map<TomeVariant, Identifier> TEXTURES = new EnumMap<>(TomeVariant.class);
 
 	static {
 		for (TomeVariant variant : TomeVariant.values()) {
-			TEXTURES.put(variant, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "textures/entity/tome/" + variant.id() + ".png"));
+			TEXTURES.put(variant, Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "textures/entity/tome/" + variant.id() + ".png"));
 		}
 	}
 
@@ -59,35 +60,41 @@ public class TomeRenderer extends EntityRenderer<TomeEntity> {
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(TomeEntity entity) {
-		return TEXTURES.get(entity.getVariant());
+	public TomeModel.State createRenderState() {
+		return new TomeModel.State();
 	}
 
 	@Override
-	public void render(TomeEntity entity, float entityYaw, float partialTicks, PoseStack poseStack,
-			MultiBufferSource buffer, int packedLight) {
+	public void extractRenderState(TomeEntity entity, TomeModel.State state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		state.yaw = entity.getYRot(partialTicks);
+		state.variant = entity.getVariant();
+		state.upright = entity.isUpright();
+		state.openness = entity.getOpenness(partialTicks);
+		state.pageTurns[0] = entity.getPageTurn(0, partialTicks);
+		state.pageTurns[1] = entity.getPageTurn(1, partialTicks);
+	}
+
+	@Override
+	public void submit(TomeModel.State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 		poseStack.pushPose();
 		poseStack.translate(0.0D, FLOOR_CLEARANCE, 0.0D);
 		// the model's foot is +z; turned to face back along the placer's look, it faces the placer
-		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entityYaw));
+		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - state.yaw));
 		poseStack.scale(SCALE, SCALE, SCALE);
-		TomeVariant.Shape shape = entity.getVariant().shape();
+		TomeVariant.Shape shape = state.variant.shape();
 		TomeModel model = this.models.get(shape);
-		if (entity.isUpright()) {
+		if (state.upright) {
 			// read from the bottom up: stood on its foot (+z down), lifted half its height and centred
 			// on its thickness, then turned so the spine (-x) faces the placer (+z). In model units,
 			// 16 to a 1/16-block pose step - one texel each, at this scale.
 			poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
 			poseStack.translate(0.0D, shape.height / 2.0D / 16.0D, -shape.thickness() / 2.0D / 16.0D);
 			poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-			model.setupAnim(0.0F, -1.0F, -1.0F);
-		} else {
-			model.setupAnim(entity.getOpenness(partialTicks),
-					entity.getPageTurn(0, partialTicks), entity.getPageTurn(1, partialTicks));
 		}
-		model.renderToBuffer(poseStack, buffer.getBuffer(model.renderType(this.getTextureLocation(entity))),
-				packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+		collector.submitModel(model, state, poseStack, TEXTURES.get(state.variant), state.lightCoords,
+				OverlayTexture.NO_OVERLAY, state.outlineColor, null);
 		poseStack.popPose();
-		super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+		super.submit(state, poseStack, collector, camera);
 	}
 }

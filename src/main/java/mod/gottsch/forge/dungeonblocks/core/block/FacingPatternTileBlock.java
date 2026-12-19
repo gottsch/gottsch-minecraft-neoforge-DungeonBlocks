@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /**
  * A {@link PatternTileBlock} whose pattern has a direction and can be laid four ways: the fan
@@ -50,7 +50,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
  * @author Mark Gottschling on 10/30/2026
  */
 public class FacingPatternTileBlock extends PatternTileBlock {
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
     public FacingPatternTileBlock(Properties properties) {
         super(properties);

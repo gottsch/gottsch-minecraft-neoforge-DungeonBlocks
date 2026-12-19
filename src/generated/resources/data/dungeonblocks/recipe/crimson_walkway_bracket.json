@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "s": {
-      "item": "minecraft:stripped_crimson_stem"
-    }
+    "s": "minecraft:stripped_crimson_stem"
   },
   "pattern": [
     "ss",

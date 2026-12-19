@@ -26,10 +26,10 @@ import mod.gottsch.forge.dungeonblocks.core.block.AgedIronFamily;
 import mod.gottsch.forge.dungeonblocks.core.block.ModBlocks;
 import mod.gottsch.forge.dungeonblocks.core.block.ShelfBlock;
 import net.minecraft.world.level.block.WeatheringCopper.WeatherState;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import net.minecraft.advancements.criterion.InventoryChangeTrigger;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.data.recipes.*;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -39,6 +39,10 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.crafting.CookingBookCategory;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.HashMap;
@@ -55,39 +59,65 @@ import java.util.function.Consumer;
 public class Recipes extends RecipeProvider {
 	private static String CRITERIA = "criteria";
 
-		public Recipes(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-			super(output, registries);
+		private Recipes(HolderLookup.Provider registries, RecipeOutput output) {
+			super(registries, output);
+		}
+
+		/**
+		 * Runs {@link Recipes} in data generation.
+		 *
+		 * @author Mark Gottschling on 12/18/2026
+		 */
+		public static class Runner extends RecipeProvider.Runner {
+			public Runner(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+				super(output, registries);
+			}
+
+			@Override
+			protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
+				return new Recipes(registries, output);
+			}
+
+			@Override
+			public String getName() {
+				return "DungeonBlocks recipes";
+			}
+		}
+
+		private static ResourceKey<Recipe<?>> recipeKey(String namespace, String path) {
+			return ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(namespace, path));
 		}
 
 		@Override
-		protected void buildRecipes(RecipeOutput recipe) {
+		protected void buildRecipes() {
+			RecipeOutput recipe = this.output;
 
 			// dungeon lantern
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.DUNGEON_LANTERN.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.DUNGEON_LANTERN.get())
 					.requires(Blocks.LANTERN)
 					.requires(Items.IRON_INGOT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LANTERN))
 					.save(recipe);
 
 			// torch sconce
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.TORCH_SCONCE.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.TORCH_SCONCE.get())
 					.requires(Blocks.TORCH)
 					.requires(Items.IRON_INGOT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_INGOT))
 					.save(recipe);
 
 			// angle cobwebs
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.ANGLE_COBWEB_1.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.ANGLE_COBWEB_1.get())
 					.requires(Items.STRING, 4)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.STRING))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.ANGLE_COBWEB_2.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.ANGLE_COBWEB_2.get())
 					.requires(Items.STRING, 2)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.STRING))
 					.save(recipe);
 
 			// candle sconce
-			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.CANDLE_SCONCE.get(), 3)
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.CANDLE_SCONCE.get(), 3)
 					.pattern("ccc")
 					.pattern("   ")
 					.pattern("xxx")
@@ -97,14 +127,14 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// plate bracket
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.DARK_IRON_PLATE_BRACKET.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.DARK_IRON_PLATE_BRACKET.get())
 					.requires(Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE)
 					.requires(Items.IRON_INGOT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_INGOT))
 					.save(recipe);
 
 			// iron grate
-			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DARK_IRON_GRATES.get(AgedIronFamily.Age.PLAIN).get(), 2)
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.DARK_IRON_GRATES.get(AgedIronFamily.Age.PLAIN).get(), 2)
 					.pattern("x x")
 					.pattern(" x ")
 					.pattern("x x")
@@ -113,7 +143,7 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// copper grate
-			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.COPPER_GRATES.get(WeatherState.WEATHERED).get(), 2)
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.COPPER_GRATES.get(WeatherState.WEATHERED).get(), 2)
 					.pattern("x x")
 					.pattern(" x ")
 					.pattern("x x")
@@ -122,14 +152,14 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// iron bars door
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, ModBlocks.IRON_BARS_DOOR.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.REDSTONE, ModBlocks.IRON_BARS_DOOR.get())
 					.requires(Blocks.IRON_DOOR)
 					.requires(Blocks.IRON_BARS)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_BARS))
 					.save(recipe);
 
 			// dark iron bars: eight iron bars around a coal, blackened; the door as the iron one is
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.DARK_IRON_BARS.get(AgedIronFamily.Age.PLAIN).get(), 8)
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.DARK_IRON_BARS.get(AgedIronFamily.Age.PLAIN).get(), 8)
 					.pattern("bbb")
 					.pattern("bcb")
 					.pattern("bbb")
@@ -137,14 +167,14 @@ public class Recipes extends RecipeProvider {
 					.define('c', Items.COAL)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_BARS))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, ModBlocks.DARK_IRON_BARS_DOORS.get(AgedIronFamily.Age.PLAIN).get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.REDSTONE, ModBlocks.DARK_IRON_BARS_DOORS.get(AgedIronFamily.Age.PLAIN).get())
 					.requires(Blocks.IRON_DOOR)
 					.requires(ModBlocks.DARK_IRON_BARS.get(AgedIronFamily.Age.PLAIN).get())
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.DARK_IRON_BARS.get(AgedIronFamily.Age.PLAIN).get()))
 					.save(recipe);
 
 			// dark iron ladder: vanilla's ladder in iron ingots, blackened with a coal
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.DARK_IRON_LADDER.get(), 8)
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.DARK_IRON_LADDER.get(), 8)
 					.pattern("i i")
 					.pattern("ici")
 					.pattern("i i")
@@ -168,12 +198,12 @@ public class Recipes extends RecipeProvider {
 
 			// capstones: stonecut from their source, one for one
 			ModBlocks.CAPSTONES.forEach((capstone, source) ->
-					SingleItemRecipeBuilder.stonecutting(Ingredient.of(source.get()), RecipeCategory.BUILDING_BLOCKS, capstone.get())
+					SingleItemRecipeBuilder.stonecutting(Ingredient.of(source.get()), RecipeCategory.BUILDING_BLOCKS, capstone.get(), 1)
 							.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(source.get()))
 							.save(recipe));
 
 			// spikes: a row of nuggets for points over a row of ingots for the plate
-			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.IRON_SPIKES.get(), 2)
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.IRON_SPIKES.get(), 2)
 					.pattern("nnn")
 					.pattern("iii")
 					.define('n', Items.IRON_NUGGET)
@@ -181,7 +211,7 @@ public class Recipes extends RecipeProvider {
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_INGOT))
 					.save(recipe);
 			// dark iron spikes: iron spikes blackened with coal
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DARK_IRON_SPIKES.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.DARK_IRON_SPIKES.get())
 					.requires(ModBlocks.IRON_SPIKES.get())
 					.requires(Items.COAL)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.IRON_SPIKES.get()))
@@ -190,11 +220,11 @@ public class Recipes extends RecipeProvider {
 			// cheval-de-frise: a log with a sharpened log either side of it
 			ModBlocks.CHEVALS_DE_FRISE.forEach(cheval -> {
 				String log = DataGenMaps.logOf(DataGenMaps.woodOf(cheval.getId().getPath(), "cheval_de_frise"));
-				Block sharpened = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "sharpened_" + log));
-				ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, cheval.get())
+				Block sharpened = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "sharpened_" + log));
+				ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, cheval.get())
 						.pattern("sls")
 						.define('s', sharpened)
-						.define('l', BuiltInRegistries.BLOCK.get(ResourceLocation.parse(log)))
+						.define('l', BuiltInRegistries.BLOCK.getValue(Identifier.parse(log)))
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(sharpened))
 						.save(recipe);
 			});
@@ -202,8 +232,8 @@ public class Recipes extends RecipeProvider {
 			// walkway bracket: stripped logs laid out as the knee brace itself
 			ModBlocks.WALKWAY_BRACKETS.forEach(bracket -> {
 				String log = DataGenMaps.logOf(DataGenMaps.woodOf(bracket.getId().getPath(), "walkway_bracket"));
-				Block stripped = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("stripped_" + log));
-				ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, bracket.get(), 4)
+				Block stripped = BuiltInRegistries.BLOCK.getValue(Identifier.parse("stripped_" + log));
+				ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, bracket.get(), 4)
 						.pattern("ss")
 						.pattern("s ")
 						.define('s', stripped)
@@ -212,16 +242,16 @@ public class Recipes extends RecipeProvider {
 			});
 
 			// portcullis: iron bars braced with ingots; the winch is a drum, a chain and iron
-			ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.PORTCULLIS.get(), 4)
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.REDSTONE, ModBlocks.PORTCULLIS.get(), 4)
 					.pattern("bib")
 					.pattern("bib")
 					.define('b', Blocks.IRON_BARS)
 					.define('i', Items.IRON_INGOT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_BARS))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, ModBlocks.PORTCULLIS_WINCH.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.REDSTONE, ModBlocks.PORTCULLIS_WINCH.get())
 					.requires(Blocks.STRIPPED_SPRUCE_LOG)
-					.requires(Blocks.CHAIN)
+					.requires(Blocks.IRON_CHAIN)
 					.requires(Items.IRON_INGOT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.PORTCULLIS.get()))
 					.save(recipe);
@@ -230,7 +260,7 @@ public class Recipes extends RecipeProvider {
 			sarcophagus(recipe, ModBlocks.STONE_SARCOPHAGUS, Blocks.SMOOTH_STONE_SLAB, Blocks.CHISELED_STONE_BRICKS);
 			sarcophagus(recipe, ModBlocks.DEEPSLATE_SARCOPHAGUS, Blocks.POLISHED_DEEPSLATE_SLAB, Blocks.CHISELED_DEEPSLATE);
 			// the offering bowl: three copper ingots in a bowl's shape, as vanilla's bowl is planks
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.COPPER_OFFERING_BOWL.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.COPPER_OFFERING_BOWL.get())
 					.pattern("c c")
 					.pattern(" c ")
 					.define('c', Items.COPPER_INGOT)
@@ -239,14 +269,14 @@ public class Recipes extends RecipeProvider {
 			// the ritual circles: their polished stone chalked with bone meal, one tile each
 			for (Map.Entry<DeferredHolder<Block, Block>, Block> circle : Map.of(ModBlocks.DEEPSLATE_RITUAL_CIRCLE, Blocks.POLISHED_DEEPSLATE,
 					ModBlocks.BLACKSTONE_RITUAL_CIRCLE, Blocks.POLISHED_BLACKSTONE).entrySet()) {
-				ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, circle.getKey().get())
+				ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, circle.getKey().get())
 						.requires(circle.getValue())
 						.requires(Items.BONE_MEAL)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(circle.getValue()))
 						.save(recipe);
 			}
 			// the altar: a slab top on polished deepslate, a carved block in the middle of its front
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.DEEPSLATE_ALTAR.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.DEEPSLATE_ALTAR.get())
 					.pattern("sss")
 					.pattern("pcp")
 					.define('s', Blocks.POLISHED_DEEPSLATE_SLAB)
@@ -256,7 +286,7 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// iron maiden: an iron case around iron bars
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.IRON_MAIDEN.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.IRON_MAIDEN.get())
 					.pattern("iii")
 					.pattern("ibi")
 					.pattern("iii")
@@ -266,7 +296,7 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// gibbet: a cage of iron bars around a bone block
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.GIBBET.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.GIBBET.get())
 					.pattern("bbb")
 					.pattern("bxb")
 					.pattern("bbb")
@@ -278,7 +308,7 @@ public class Recipes extends RecipeProvider {
 			// pillory: a slab board between two log posts; the rack: a plank bed on fence legs with a
 			// log roller at each end, strung with string. Each takes a bone block to fill, as the
 			// gibbet does.
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.PILLORY.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.PILLORY.get())
 					.pattern("lsl")
 					.pattern("l l")
 					.pattern("l l")
@@ -286,7 +316,7 @@ public class Recipes extends RecipeProvider {
 					.define('s', Blocks.DARK_OAK_SLAB)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.DARK_OAK_LOG))
 					.save(recipe);
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.TORTURE_RACK.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.TORTURE_RACK.get())
 					.pattern("ltl")
 					.pattern("ppp")
 					.pattern("f f")
@@ -298,7 +328,7 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 			for (List<DeferredHolder<Block, Block>> pair : List.of(List.of(ModBlocks.PILLORY, ModBlocks.OCCUPIED_PILLORY),
 					List.of(ModBlocks.TORTURE_RACK, ModBlocks.OCCUPIED_TORTURE_RACK))) {
-				ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, pair.get(1).get())
+				ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, pair.get(1).get())
 						.requires(pair.get(0).get())
 						.requires(Blocks.BONE_BLOCK)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(pair.get(0).get()))
@@ -306,7 +336,7 @@ public class Recipes extends RecipeProvider {
 			}
 
 			// firewood rack: logs between two hoops of iron bars - any log a campfire would burn
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.FIREWOOD_RACK.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.FIREWOOD_RACK.get())
 					.pattern("b b")
 					.pattern("lll")
 					.pattern("b b")
@@ -316,7 +346,7 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// weapon rack: a rail of iron bars on two iron legs
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.WEAPON_RACK.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.WEAPON_RACK.get())
 					.pattern("bbb")
 					.pattern("i i")
 					.define('b', Blocks.IRON_BARS)
@@ -332,14 +362,14 @@ public class Recipes extends RecipeProvider {
 
 			// catacomb niches: the stone with a bone in it
 			ModBlocks.CATACOMB_NICHES.forEach((niche, source) ->
-					ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, niche.get())
+					ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, niche.get())
 							.requires(source.get())
 							.requires(Items.BONE)
 							.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(source.get()))
 							.save(recipe));
 
 			// skull pike: a bone block on two sticks
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.SKULL_PIKE.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.SKULL_PIKE.get())
 					.pattern("b")
 					.pattern("s")
 					.pattern("s")
@@ -348,7 +378,7 @@ public class Recipes extends RecipeProvider {
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.BONE_BLOCK))
 					.save(recipe);
 			// a zombie's head: rotten flesh on the pike; Steve's: leather for his skin, and red dye
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.ZOMBIE_HEAD_PIKE.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.ZOMBIE_HEAD_PIKE.get())
 					.pattern("f")
 					.pattern("s")
 					.pattern("s")
@@ -356,7 +386,7 @@ public class Recipes extends RecipeProvider {
 					.define('s', Items.STICK)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.ROTTEN_FLESH))
 					.save(recipe);
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.BLOODY_STEVE_HEAD_PIKE.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.BLOODY_STEVE_HEAD_PIKE.get())
 					.pattern("lr")
 					.pattern("s ")
 					.pattern("s ")
@@ -367,40 +397,40 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// bone pile: four bones
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.BONE_PILE.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.BONE_PILE.get())
 					.requires(Items.BONE, 4)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.BONE))
 					.save(recipe);
 			// skull pile: a bone block for the skulls, as on the skull pike, and bones
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.SKULL_PILE.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.SKULL_PILE.get())
 					.requires(Blocks.BONE_BLOCK)
 					.requires(Items.BONE, 3)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.BONE_BLOCK))
 					.save(recipe);
 
 			// chandelier: a row of candles on a row of iron, hung from a chain
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.CHANDELIER.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.CHANDELIER.get())
 					.pattern(" c ")
 					.pattern("kkk")
 					.pattern("iii")
-					.define('c', Blocks.CHAIN)
+					.define('c', Blocks.IRON_CHAIN)
 					.define('k', ItemTags.CANDLES)
 					.define('i', Items.IRON_INGOT)
-					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.CHAIN))
+					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.IRON_CHAIN))
 					.save(recipe);
 
 			// bone chandelier: the chandelier's chain and candles, on bone blocks for its skulls
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.BONE_CHANDELIER.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.BONE_CHANDELIER.get())
 					.pattern(" c ")
 					.pattern("kkk")
 					.pattern("bbb")
-					.define('c', Blocks.CHAIN)
+					.define('c', Blocks.IRON_CHAIN)
 					.define('k', ItemTags.CANDLES)
 					.define('b', Blocks.BONE_BLOCK)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.BONE_BLOCK))
 					.save(recipe);
 			// medium bone chandelier: the bone chandelier grown with more bone blocks and candles
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.MEDIUM_BONE_CHANDELIER.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.MEDIUM_BONE_CHANDELIER.get())
 					.pattern("kkk")
 					.pattern("bcb")
 					.pattern("bbb")
@@ -410,7 +440,7 @@ public class Recipes extends RecipeProvider {
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.BONE_CHANDELIER.get()))
 					.save(recipe);
 			// large bone chandelier: two medium ones, more bone blocks and candles
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.LARGE_BONE_CHANDELIER.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.LARGE_BONE_CHANDELIER.get())
 					.pattern("kkk")
 					.pattern("mbm")
 					.pattern("bbb")
@@ -420,7 +450,7 @@ public class Recipes extends RecipeProvider {
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.MEDIUM_BONE_CHANDELIER.get()))
 					.save(recipe);
 			// medium and large iron chandeliers: the same steps up, in iron
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.MEDIUM_CHANDELIER.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.MEDIUM_CHANDELIER.get())
 					.pattern("kkk")
 					.pattern("ici")
 					.pattern("iii")
@@ -429,7 +459,7 @@ public class Recipes extends RecipeProvider {
 					.define('i', Items.IRON_INGOT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.CHANDELIER.get()))
 					.save(recipe);
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.LARGE_CHANDELIER.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.LARGE_CHANDELIER.get())
 					.pattern("kkk")
 					.pattern("mim")
 					.pattern("iii")
@@ -440,7 +470,7 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// soul vent: a dark iron grate over a soul campfire
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.SOUL_VENT.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.SOUL_VENT.get())
 					.requires(ModBlocks.DARK_IRON_GRATES.get(AgedIronFamily.Age.PLAIN).get())
 					.requires(Items.SOUL_CAMPFIRE)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.SOUL_CAMPFIRE))
@@ -448,26 +478,26 @@ public class Recipes extends RecipeProvider {
 
 			// giant chain: an iron block blackened with coal for the anchor, and four chains for the
 			// chain - one makes a chain of any length
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.CHAIN_ANCHOR.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.CHAIN_ANCHOR.get())
 					.requires(Blocks.IRON_BLOCK)
 					.requires(Items.COAL)
-					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.CHAIN))
+					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_CHAIN))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModItems.GIANT_CHAIN.get())
-					.requires(Items.CHAIN, 4)
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModItems.GIANT_CHAIN.get())
+					.requires(Items.IRON_CHAIN, 4)
 					.requires(Items.COAL)
-					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.CHAIN))
+					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_CHAIN))
 					.save(recipe);
 			// medium chain: two chains, blackened the same way; it hangs on the same anchors
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModItems.MEDIUM_CHAIN.get())
-					.requires(Items.CHAIN, 2)
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModItems.MEDIUM_CHAIN.get())
+					.requires(Items.IRON_CHAIN, 2)
 					.requires(Items.COAL)
-					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.CHAIN))
+					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_CHAIN))
 					.save(recipe);
 
 			// stained glass windows: red and blue panes leaded round an iron nugget, one window a pane;
 			// a stone through one breaks it
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.STAINED_GLASS_WINDOW.get(), 8)
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.STAINED_GLASS_WINDOW.get(), 8)
 					.pattern("rbr")
 					.pattern("bnb")
 					.pattern("rbr")
@@ -476,19 +506,19 @@ public class Recipes extends RecipeProvider {
 					.define('n', Items.IRON_NUGGET)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.RED_STAINED_GLASS_PANE))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.BROKEN_STAINED_GLASS_WINDOW.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.BROKEN_STAINED_GLASS_WINDOW.get())
 					.requires(ModBlocks.STAINED_GLASS_WINDOW.get())
 					.requires(Items.FLINT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.STAINED_GLASS_WINDOW.get()))
 					.save(recipe);
 
 			// skull candles: a bone block for the skull, as on the skull pike, and a candle
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.SKULL_CANDLE.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.SKULL_CANDLE.get())
 					.requires(Blocks.BONE_BLOCK)
 					.requires(Blocks.CANDLE)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.BONE_BLOCK))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.BLACK_SKULL_CANDLE.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.BLACK_SKULL_CANDLE.get())
 					.requires(Blocks.BONE_BLOCK)
 					.requires(Blocks.BLACK_CANDLE)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.BONE_BLOCK))
@@ -505,11 +535,11 @@ public class Recipes extends RecipeProvider {
 					return;
 				}
 				for (Block moss : List.of(Blocks.VINE, Blocks.MOSS_BLOCK)) {
-					ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, shelf.block().get())
+					ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, shelf.block().get())
 							.requires(source)
 							.requires(moss)
 							.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(moss))
-							.save(recipe, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, shelf.block().getId().getPath() + "_from_"
+							.save(recipe, recipeKey(DungeonBlocks.MOD_ID, shelf.block().getId().getPath() + "_from_"
 									+ BuiltInRegistries.BLOCK.getKey(moss).getPath()));
 				}
 			});
@@ -555,7 +585,7 @@ public class Recipes extends RecipeProvider {
 
 			// catacombs. Ossuary bricks are stone bricks bleached with bone meal, and their large and
 			// square bricks are cut from them
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.OSSUARY_BRICKS.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.OSSUARY_BRICKS.get())
 					.requires(Blocks.STONE_BRICKS)
 					.requires(Items.BONE_MEAL)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.BONE_MEAL))
@@ -564,12 +594,12 @@ public class Recipes extends RecipeProvider {
 			mossy(recipe, ModBlocks.MOSSY_OSSUARY_BRICKS, ModBlocks.OSSUARY_BRICKS.get());
 			mossy(recipe, ModBlocks.MOSSY_HEWN_TUFA, ModBlocks.HEWN_TUFA.get());
 			mossy(recipe, ModBlocks.MOSSY_HERRINGBONE_BRICKS, ModBlocks.HERRINGBONE_BRICKS.get());
-			SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModBlocks.OSSUARY_BRICKS.get()), RecipeCategory.BUILDING_BLOCKS,
+			SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModBlocks.OSSUARY_BRICKS.get()), RecipeCategory.BUILDING_BLOCKS, CookingBookCategory.BLOCKS,
 							ModBlocks.CRACKED_OSSUARY_BRICKS.get(), 0.1F, 200)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.OSSUARY_BRICKS.get()))
 					.save(recipe);
 			for (DeferredHolder<Block, Block> brick : List.of(ModBlocks.SQUARE_OSSUARY_BRICK, ModBlocks.LEFT_LARGE_OSSUARY_BRICK, ModBlocks.RIGHT_LARGE_OSSUARY_BRICK)) {
-				SingleItemRecipeBuilder.stonecutting(Ingredient.of(ModBlocks.OSSUARY_BRICKS.get()), RecipeCategory.BUILDING_BLOCKS, brick.get())
+				SingleItemRecipeBuilder.stonecutting(Ingredient.of(ModBlocks.OSSUARY_BRICKS.get()), RecipeCategory.BUILDING_BLOCKS, brick.get(), 1)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.OSSUARY_BRICKS.get()))
 						.save(recipe);
 			}
@@ -597,20 +627,20 @@ public class Recipes extends RecipeProvider {
 					ModBlocks.RIGHT_LARGE_TUFA_BRICK, ModBlocks.MOSSY_RIGHT_LARGE_TUFA_BRICK));
 			slabTable(recipe, ModBlocks.OSSUARY_BRICKS_SLAB_TABLE, ModBlocks.OSSUARY_BRICKS.get(), ModBlocks.OSSUARY_BRICKS.get());
 			// hewn tufa is cut from tuff, and the grave slabs from that
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.TUFF), RecipeCategory.BUILDING_BLOCKS, ModBlocks.HEWN_TUFA.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.TUFF), RecipeCategory.BUILDING_BLOCKS, ModBlocks.HEWN_TUFA.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.TUFF))
 					.save(recipe);
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(ModBlocks.HEWN_TUFA.get()), RecipeCategory.BUILDING_BLOCKS, ModBlocks.GRAVE_SLAB_PAVEMENT.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(ModBlocks.HEWN_TUFA.get()), RecipeCategory.BUILDING_BLOCKS, ModBlocks.GRAVE_SLAB_PAVEMENT.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.HEWN_TUFA.get()))
 					.save(recipe);
 			// cracked in a furnace, as the flagstones are
-			SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModBlocks.GRAVE_SLAB_PAVEMENT.get()), RecipeCategory.BUILDING_BLOCKS,
+			SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModBlocks.GRAVE_SLAB_PAVEMENT.get()), RecipeCategory.BUILDING_BLOCKS, CookingBookCategory.BLOCKS,
 							ModBlocks.CRACKED_GRAVE_SLAB_PAVEMENT.get(), 0.1F, 200)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.GRAVE_SLAB_PAVEMENT.get()))
 					.save(recipe);
 			// ossuary cobblestone is cobblestone bleached with bone meal, as its bricks are; mossy
 			// with a vine or a moss block; stairs, slabs and walls cut from either
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.OSSUARY_COBBLESTONE.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.OSSUARY_COBBLESTONE.get())
 					.requires(Blocks.COBBLESTONE)
 					.requires(Items.BONE_MEAL)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.BONE_MEAL))
@@ -623,43 +653,43 @@ public class Recipes extends RecipeProvider {
 			cutPiece(recipe, ModBlocks.MOSSY_OSSUARY_COBBLESTONE, ModBlocks.MOSSY_OSSUARY_COBBLESTONE_SLAB, 2);
 			cutPiece(recipe, ModBlocks.MOSSY_OSSUARY_COBBLESTONE, ModBlocks.MOSSY_OSSUARY_COBBLESTONE_WALL, 1);
 			// herringbone bricks are relaid bricks
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.BRICKS), RecipeCategory.BUILDING_BLOCKS, ModBlocks.HERRINGBONE_BRICKS.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.BRICKS), RecipeCategory.BUILDING_BLOCKS, ModBlocks.HERRINGBONE_BRICKS.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.BRICKS))
 					.save(recipe);
 			// stone benches are cut from their stone's bricks, one for one
 			for (var entry : java.util.Map.of(ModBlocks.STONE_BENCH, Blocks.STONE_BRICKS, ModBlocks.DEEPSLATE_BENCH, Blocks.DEEPSLATE_BRICKS,
 					ModBlocks.OSSUARY_BENCH, ModBlocks.OSSUARY_BRICKS.get(), ModBlocks.BRICK_BENCH, Blocks.BRICKS,
 					ModBlocks.MUD_BRICK_BENCH, Blocks.MUD_BRICKS).entrySet()) {
-				SingleItemRecipeBuilder.stonecutting(Ingredient.of(entry.getValue()), RecipeCategory.DECORATIONS, entry.getKey().get())
+				SingleItemRecipeBuilder.stonecutting(Ingredient.of(entry.getValue()), RecipeCategory.DECORATIONS, entry.getKey().get(), 1)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(entry.getValue()))
-						.save(recipe, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, entry.getKey().getId().getPath() + "_stonecutting"));
+						.save(recipe, recipeKey(DungeonBlocks.MOD_ID, entry.getKey().getId().getPath() + "_stonecutting"));
 			}
 			// mixed ashlar is stone recut, from stone or stone bricks
 			for (Block from : List.of(Blocks.STONE, Blocks.STONE_BRICKS)) {
-				SingleItemRecipeBuilder.stonecutting(Ingredient.of(from), RecipeCategory.BUILDING_BLOCKS, ModBlocks.MIXED_ASHLAR.get())
+				SingleItemRecipeBuilder.stonecutting(Ingredient.of(from), RecipeCategory.BUILDING_BLOCKS, ModBlocks.MIXED_ASHLAR.get(), 1)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(from))
-						.save(recipe, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "mixed_ashlar_from_" + BuiltInRegistries.BLOCK.getKey(from).getPath() + "_stonecutting"));
+						.save(recipe, recipeKey(DungeonBlocks.MOD_ID, "mixed_ashlar_from_" + BuiltInRegistries.BLOCK.getKey(from).getPath() + "_stonecutting"));
 			}
 			mossy(recipe, ModBlocks.MOSSY_MIXED_ASHLAR, ModBlocks.MIXED_ASHLAR.get());
 			// bone walls are hewn tufa packed with a bone block for the skulls, as on the skull
 			// pike, or with bones; knucklebone paving is cobblestone set with a bone
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.PACKED_SKULLS.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.PACKED_SKULLS.get())
 					.requires(ModBlocks.HEWN_TUFA.get())
 					.requires(Blocks.BONE_BLOCK)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.HEWN_TUFA.get()))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.JUMBLED_FEMURS.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.JUMBLED_FEMURS.get())
 					.requires(ModBlocks.HEWN_TUFA.get())
 					.requires(Items.BONE, 3)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.HEWN_TUFA.get()))
 					.save(recipe);
 			// the crumbling bone wall: femurs and gravel, as the crumbling floors are their stone and gravel
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.CRUMBLING_BONE_WALL.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.CRUMBLING_BONE_WALL.get())
 					.requires(ModBlocks.JUMBLED_FEMURS.get())
 					.requires(Blocks.GRAVEL)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.JUMBLED_FEMURS.get()))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.KNUCKLEBONE_PAVING.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.KNUCKLEBONE_PAVING.get())
 					.requires(Blocks.COBBLESTONE)
 					.requires(Items.BONE)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.BONE))
@@ -667,15 +697,15 @@ public class Recipes extends RecipeProvider {
 
 			// large candles, of vanilla's plain candles (their wax): two make a Large Candle, three of
 			// those a cluster, and two stacked a Huge Candle
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.LARGE_CANDLE.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.LARGE_CANDLE.get())
 					.requires(Items.CANDLE, 2)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.CANDLE))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.CANDLE_CLUSTER.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.CANDLE_CLUSTER.get())
 					.requires(ModBlocks.LARGE_CANDLE.get(), 3)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.LARGE_CANDLE.get()))
 					.save(recipe);
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.HUGE_CANDLE.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.HUGE_CANDLE.get())
 					.pattern("c")
 					.pattern("c")
 					.define('c', ModBlocks.LARGE_CANDLE.get())
@@ -683,46 +713,46 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// flagstones: stone bricks, cut to slabs of floor
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.STONE_BRICKS), RecipeCategory.BUILDING_BLOCKS, ModBlocks.FLAGSTONES.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.STONE_BRICKS), RecipeCategory.BUILDING_BLOCKS, ModBlocks.FLAGSTONES.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.STONE_BRICKS))
 					.save(recipe);
 			// their weathered twins as vanilla makes its stone bricks': cracked in a furnace,
 			// mossy with a vine or a moss block
-			SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModBlocks.FLAGSTONES.get()), RecipeCategory.BUILDING_BLOCKS,
+			SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModBlocks.FLAGSTONES.get()), RecipeCategory.BUILDING_BLOCKS, CookingBookCategory.BLOCKS,
 							ModBlocks.CRACKED_FLAGSTONES.get(), 0.1F, 200)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.FLAGSTONES.get()))
 					.save(recipe);
 			for (Block moss : List.of(Blocks.VINE, Blocks.MOSS_BLOCK)) {
-				ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.MOSSY_FLAGSTONES.get())
+				ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.MOSSY_FLAGSTONES.get())
 						.requires(ModBlocks.FLAGSTONES.get())
 						.requires(moss)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(moss))
-						.save(recipe, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "mossy_flagstones_from_"
+						.save(recipe, recipeKey(DungeonBlocks.MOD_ID, "mossy_flagstones_from_"
 								+ BuiltInRegistries.BLOCK.getKey(moss).getPath()));
 			}
 			// fan cobbles: cobblestone, cut to small setts
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.COBBLESTONE), RecipeCategory.BUILDING_BLOCKS, ModBlocks.FAN_COBBLES.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.COBBLESTONE), RecipeCategory.BUILDING_BLOCKS, ModBlocks.FAN_COBBLES.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.COBBLESTONE))
 					.save(recipe);
 			// mossy: as vanilla makes mossy cobblestone, with a vine or a moss block; or cut from
 			// mossy cobblestone
 			for (Block moss : List.of(Blocks.VINE, Blocks.MOSS_BLOCK)) {
-				ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.MOSSY_FAN_COBBLES.get())
+				ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.MOSSY_FAN_COBBLES.get())
 						.requires(ModBlocks.FAN_COBBLES.get())
 						.requires(moss)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(moss))
-						.save(recipe, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "mossy_fan_cobbles_from_"
+						.save(recipe, recipeKey(DungeonBlocks.MOD_ID, "mossy_fan_cobbles_from_"
 								+ BuiltInRegistries.BLOCK.getKey(moss).getPath()));
 			}
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.MOSSY_COBBLESTONE), RecipeCategory.BUILDING_BLOCKS, ModBlocks.MOSSY_FAN_COBBLES.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.MOSSY_COBBLESTONE), RecipeCategory.BUILDING_BLOCKS, ModBlocks.MOSSY_FAN_COBBLES.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.MOSSY_COBBLESTONE))
 					.save(recipe);
 			// sandstone ashlar: sandstone, squared into blocks
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.SANDSTONE), RecipeCategory.BUILDING_BLOCKS, ModBlocks.SANDSTONE_ASHLAR.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.SANDSTONE), RecipeCategory.BUILDING_BLOCKS, ModBlocks.SANDSTONE_ASHLAR.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.SANDSTONE))
 					.save(recipe);
 			// drifted: the ashlar and sand, as mossy blocks take a vine
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DRIFTED_SANDSTONE_ASHLAR.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.DRIFTED_SANDSTONE_ASHLAR.get())
 					.requires(ModBlocks.SANDSTONE_ASHLAR.get())
 					.requires(Blocks.SAND)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.SANDSTONE_ASHLAR.get()))
@@ -730,13 +760,13 @@ public class Recipes extends RecipeProvider {
 
 			// gargoyles: the perched one and the bust are carved in a stonecutter; the statue stands
 			// on a smooth stone plinth, a block of chiseled stone bricks for its body
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.STONE), RecipeCategory.DECORATIONS, ModBlocks.PERCHED_GARGOYLE.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.STONE), RecipeCategory.DECORATIONS, ModBlocks.PERCHED_GARGOYLE.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.STONE))
 					.save(recipe);
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.STONE), RecipeCategory.DECORATIONS, ModBlocks.GARGOYLE_BUST.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.STONE), RecipeCategory.DECORATIONS, ModBlocks.GARGOYLE_BUST.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.STONE))
 					.save(recipe);
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.GARGOYLE_STATUE.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.GARGOYLE_STATUE.get())
 					.pattern("c")
 					.pattern("c")
 					.pattern("s")
@@ -746,13 +776,13 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 			// the deepslate ones the same way: cut from cobbled deepslate, as vanilla's deepslate
 			// pieces are; the statue of chiseled deepslate on a polished deepslate plinth
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.COBBLED_DEEPSLATE), RecipeCategory.DECORATIONS, ModBlocks.PERCHED_DEEPSLATE_GARGOYLE.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.COBBLED_DEEPSLATE), RecipeCategory.DECORATIONS, ModBlocks.PERCHED_DEEPSLATE_GARGOYLE.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.COBBLED_DEEPSLATE))
 					.save(recipe);
-			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.COBBLED_DEEPSLATE), RecipeCategory.DECORATIONS, ModBlocks.DEEPSLATE_GARGOYLE_BUST.get())
+			SingleItemRecipeBuilder.stonecutting(Ingredient.of(Blocks.COBBLED_DEEPSLATE), RecipeCategory.DECORATIONS, ModBlocks.DEEPSLATE_GARGOYLE_BUST.get(), 1)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.COBBLED_DEEPSLATE))
 					.save(recipe);
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.DEEPSLATE_GARGOYLE_STATUE.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.DEEPSLATE_GARGOYLE_STATUE.get())
 					.pattern("c")
 					.pattern("c")
 					.pattern("s")
@@ -763,13 +793,13 @@ public class Recipes extends RecipeProvider {
 
 			// the secret passage: a torch sconce with a lever in it; a door of the wall's own stone,
 			// its redstone set in; a pedestal of polished andesite
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, ModBlocks.LEVER_SCONCE.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.REDSTONE, ModBlocks.LEVER_SCONCE.get())
 					.requires(ModBlocks.TORCH_SCONCE.get())
 					.requires(Blocks.LEVER)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.TORCH_SCONCE.get()))
 					.save(recipe);
 			ModBlocks.HIDDEN_DOORS.forEach((door, source) ->
-					ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, door.get())
+					ShapedRecipeBuilder.shaped(items, RecipeCategory.REDSTONE, door.get())
 							.pattern("ss")
 							.pattern("sr")
 							.pattern("ss")
@@ -779,7 +809,7 @@ public class Recipes extends RecipeProvider {
 							.save(recipe));
 			for (Map.Entry<DeferredHolder<Block, Block>, Block> pedestal : Map.of(ModBlocks.PEDESTAL, Blocks.POLISHED_ANDESITE,
 					ModBlocks.BLACKSTONE_PEDESTAL, Blocks.POLISHED_BLACKSTONE).entrySet()) {
-				ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, pedestal.getKey().get())
+				ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, pedestal.getKey().get())
 						.pattern("sss")
 						.pattern(" s ")
 						.pattern("sss")
@@ -796,59 +826,59 @@ public class Recipes extends RecipeProvider {
 			tapestry(recipe, ModBlocks.SUMMONING_TAPESTRY, ModBlocks.WORN_SUMMONING_TAPESTRY, Items.BLACK_DYE);
 			// crumbling floors: the stone laid over gravel
 			ModBlocks.CRUMBLING_FLOORS.forEach((floor, source) ->
-					ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, floor.get())
+					ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, floor.get())
 							.requires(source.get())
 							.requires(Blocks.GRAVEL)
 							.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(source.get()))
 							.save(recipe));
 			// the rubble scatter is a Rubble block broken up
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.RUBBLE_SCATTER.get(), 4)
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.RUBBLE_SCATTER.get(), 4)
 					.requires(ModBlocks.RUBBLE.get())
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.RUBBLE.get()))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.BRICK_RUBBLE_SCATTER.get(), 4)
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.BRICK_RUBBLE_SCATTER.get(), 4)
 					.requires(ModBlocks.BRICK_RUBBLE.get())
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.BRICK_RUBBLE.get()))
 					.save(recipe);
 			mossy(recipe, ModBlocks.MOSSY_BRICK_RUBBLE, ModBlocks.BRICK_RUBBLE.get());
 
 			// chain fixtures. Manacles: two iron cuffs on a chain
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.MANACLES.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.MANACLES.get())
 					.pattern(" c ")
 					.pattern("i i")
-					.define('c', Blocks.CHAIN)
+					.define('c', Blocks.IRON_CHAIN)
 					.define('i', Items.IRON_INGOT)
-					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.CHAIN))
+					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.IRON_CHAIN))
 					.save(recipe);
 			// meat hook: an ingot drawn out, and bent
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.MEAT_HOOK.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.MEAT_HOOK.get())
 					.requires(Items.IRON_INGOT)
 					.requires(Items.IRON_NUGGET, 2)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_INGOT))
 					.save(recipe);
 			// censer: an iron bowl of coal on a chain
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.CENSER.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.CENSER.get())
 					.pattern(" c ")
 					.pattern("iki")
 					.pattern(" i ")
-					.define('c', Blocks.CHAIN)
+					.define('c', Blocks.IRON_CHAIN)
 					.define('i', Items.IRON_INGOT)
 					.define('k', ItemTags.COALS)
-					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.CHAIN))
+					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.IRON_CHAIN))
 					.save(recipe);
 
 			// fire basket: a brazier hung on chains
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.FIRE_BASKET.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, ModBlocks.FIRE_BASKET.get())
 					.pattern("c c")
 					.pattern(" c ")
 					.pattern(" b ")
-					.define('c', Blocks.CHAIN)
+					.define('c', Blocks.IRON_CHAIN)
 					.define('b', ModBlocks.BRAZIER.get())
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.BRAZIER.get()))
 					.save(recipe);
 
 			// bone lattice gate: bones round a bone block, in a door's shape
-			ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.BONE_LATTICE_GATE.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.REDSTONE, ModBlocks.BONE_LATTICE_GATE.get())
 					.pattern("bb")
 					.pattern("kb")
 					.pattern("bb")
@@ -860,7 +890,7 @@ public class Recipes extends RecipeProvider {
 			// duckboards: planks laid across two sticks, six at a time
 			for (var entry : java.util.Map.of(ModBlocks.OAK_DUCKBOARDS, Blocks.OAK_PLANKS, ModBlocks.SPRUCE_DUCKBOARDS,
 					Blocks.SPRUCE_PLANKS, ModBlocks.DARK_OAK_DUCKBOARDS, Blocks.DARK_OAK_PLANKS).entrySet()) {
-				ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, entry.getKey().get(), 6)
+				ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, entry.getKey().get(), 6)
 						.pattern("ppp")
 						.pattern("s s")
 						.define('p', entry.getValue())
@@ -872,7 +902,7 @@ public class Recipes extends RecipeProvider {
 			// saw traps: the floor block with an iron blade set in it, sprung by redstone
 			for (var trap : List.of(Map.entry(ModBlocks.STONE_BRICK_SAW_TRAP.get(), Blocks.STONE_BRICKS.asItem()),
 					Map.entry(ModBlocks.GRAVE_SLAB_SAW_TRAP.get(), ModBlocks.GRAVE_SLAB_PAVEMENT.get().asItem()))) {
-				ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, trap.getKey())
+				ShapedRecipeBuilder.shaped(items, RecipeCategory.REDSTONE, trap.getKey())
 						.pattern("iBi")
 						.pattern(" r ")
 						.define('i', Items.IRON_INGOT)
@@ -883,7 +913,7 @@ public class Recipes extends RecipeProvider {
 			}
 
 			// tomb door: a slab of smooth stone, in a door's shape
-			ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.TOMB_DOOR.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.REDSTONE, ModBlocks.TOMB_DOOR.get())
 					.pattern("ss")
 					.pattern("ss")
 					.pattern("ss")
@@ -892,15 +922,15 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// hanging oil lamp: a clay pot, a chain to hang it by, string for the wick
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.HANGING_OIL_LAMP.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.HANGING_OIL_LAMP.get())
 					.requires(Blocks.FLOWER_POT)
-					.requires(Blocks.CHAIN)
+					.requires(Blocks.IRON_CHAIN)
 					.requires(Items.STRING)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.FLOWER_POT))
 					.save(recipe);
 
 			// bubbling cauldron: a cauldron, water, and nether wart for the brew; it starts green
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.BUBBLING_CAULDRON.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.BUBBLING_CAULDRON.get())
 					.requires(Blocks.CAULDRON)
 					.requires(Items.WATER_BUCKET)
 					.requires(Items.NETHER_WART)
@@ -908,20 +938,20 @@ public class Recipes extends RecipeProvider {
 					.save(recipe);
 
 			// grate trapdoors
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.DARK_IRON_HEAVY_TRAPDOORS.get(AgedIronFamily.Age.PLAIN).get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.DARK_IRON_HEAVY_TRAPDOORS.get(AgedIronFamily.Age.PLAIN).get())
 					.requires(Blocks.IRON_TRAPDOOR)
 					.requires(Items.IRON_INGOT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_INGOT))
 					.save(recipe);
 
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.COPPER_HEAVY_TRAPDOORS.get(WeatherState.WEATHERED).get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.COPPER_HEAVY_TRAPDOORS.get(WeatherState.WEATHERED).get())
 					.requires(Blocks.IRON_TRAPDOOR)
 					.requires(Items.COPPER_INGOT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_INGOT))
 					.save(recipe);
 
 			// brazier
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.BRAZIER.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, ModBlocks.BRAZIER.get())
 					.requires(Blocks.CAMPFIRE)
 					.requires(Items.IRON_INGOT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_INGOT))
@@ -935,7 +965,7 @@ public class Recipes extends RecipeProvider {
 			slabTable(recipe, ModBlocks.SMOOTH_SANDSTONE_SLAB_TABLE, Blocks.SMOOTH_SANDSTONE_SLAB, Blocks.SMOOTH_SANDSTONE);
 
 			// wall ring
-			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.WALL_RING.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.WALL_RING.get())
 					.pattern(" x ")
 					.pattern("x x")
 					.pattern(" x ")
@@ -945,14 +975,14 @@ public class Recipes extends RecipeProvider {
 
 			// dungeon doors: a vanilla door reinforced with iron
 			ModBlocks.DUNGEON_DOORS.stream().filter(door -> door.height() == 2).forEach(door ->
-					ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, door.block().get())
+					ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, door.block().get())
 							.requires(door.vanillaDoor())
 							.requires(Items.IRON_INGOT)
 							.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_INGOT))
 							.save(recipe));
 
 			// hay patches
-			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, Blocks.HAY_BLOCK)
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, Blocks.HAY_BLOCK)
 					.pattern("xxx")
 					.pattern("xxx")
 					.pattern("xxx")
@@ -960,7 +990,7 @@ public class Recipes extends RecipeProvider {
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ModBlocks.HAY_PATCH.get()))
 					// its own id: saved under the result's default id it was minecraft:hay_block,
 					// which REPLACED vanilla's nine-wheat hay bale recipe
-					.save(recipe, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "hay_block_from_hay_patches"));
+					.save(recipe, recipeKey(DungeonBlocks.MOD_ID, "hay_block_from_hay_patches"));
 
 			// barred windows: the material and a dark iron grate (or heavy trapdoor) make a window,
 			// and a window makes two window facades
@@ -969,12 +999,12 @@ public class Recipes extends RecipeProvider {
 			for (String material : ModMaterials.BARRED_WINDOWS) {
 				Block window = ModBlocks.decor(material, DecorType.BARRED_WINDOW).get();
 				Block facade = ModBlocks.decor(material, DecorType.BARRED_WINDOW_FACADE).get();
-				ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, window)
+				ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, window)
 						.requires(ModMaterials.get(material).ingredient().get())
 						.requires(Ingredient.of(grate, heavyTrapdoor))
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(grate, heavyTrapdoor))
 						.save(recipe);
-				ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, facade, 2)
+				ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, facade, 2)
 						.requires(window)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(facade))
 						.save(recipe);
@@ -985,7 +1015,7 @@ public class Recipes extends RecipeProvider {
 					.filter(d -> d.type() == DecorType.CORBEL || d.type() == DecorType.LEDGE)
 					.forEach(d -> {
 						Block ingredient = d.material().ingredient().get();
-						SingleItemRecipeBuilder.stonecutting(Ingredient.of(ingredient), RecipeCategory.BUILDING_BLOCKS, d.block().get())
+						SingleItemRecipeBuilder.stonecutting(Ingredient.of(ingredient), RecipeCategory.BUILDING_BLOCKS, d.block().get(), 1)
 								.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(ingredient))
 								.save(recipe);
 					});
@@ -1002,7 +1032,7 @@ public class Recipes extends RecipeProvider {
 
 			// the mod's mossy stones those are cut from: the plain stone with a vine or a moss block
 			mossy(recipe, ModBlocks.MOSSY_BRICKS, Blocks.BRICKS);
-			SimpleCookingRecipeBuilder.smelting(Ingredient.of(Blocks.BRICKS), RecipeCategory.BUILDING_BLOCKS,
+			SimpleCookingRecipeBuilder.smelting(Ingredient.of(Blocks.BRICKS), RecipeCategory.BUILDING_BLOCKS, CookingBookCategory.BLOCKS,
 							ModBlocks.CRACKED_BRICKS.get(), 0.1F, 200)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.BRICKS))
 					.save(recipe);
@@ -1020,13 +1050,13 @@ public class Recipes extends RecipeProvider {
 			};
 		}
 
-		private static void mossy(RecipeOutput recipe, DeferredHolder<Block, Block> mossy, Block plain) {
+		private void mossy(RecipeOutput recipe, DeferredHolder<Block, Block> mossy, Block plain) {
 			for (Block moss : List.of(Blocks.VINE, Blocks.MOSS_BLOCK)) {
-				ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, mossy.get())
+				ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, mossy.get())
 						.requires(plain)
 						.requires(moss)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(moss))
-						.save(recipe, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, mossy.getId().getPath() + "_from_"
+						.save(recipe, recipeKey(DungeonBlocks.MOD_ID, mossy.getId().getPath() + "_from_"
 								+ BuiltInRegistries.BLOCK.getKey(moss).getPath()));
 			}
 		}
@@ -1035,22 +1065,22 @@ public class Recipes extends RecipeProvider {
 		 * Each brick shape is cut from the base bricks. Its mossy twin is that shape with a vine or a
 		 * moss block, or cut from the mossy base where the stone has one.
 		 */
-		private static void cutBricks(RecipeOutput recipe, Block base, Block mossyBase,
+		private void cutBricks(RecipeOutput recipe, Block base, Block mossyBase,
 									  Map<DeferredHolder<Block, Block>, DeferredHolder<Block, Block>> shapes) {
 			shapes.forEach((plain, mossy) -> {
-				SingleItemRecipeBuilder.stonecutting(Ingredient.of(base), RecipeCategory.BUILDING_BLOCKS, plain.get())
+				SingleItemRecipeBuilder.stonecutting(Ingredient.of(base), RecipeCategory.BUILDING_BLOCKS, plain.get(), 1)
 						.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(base))
 						.save(recipe);
 				for (Block moss : List.of(Blocks.VINE, Blocks.MOSS_BLOCK)) {
-					ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, mossy.get())
+					ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, mossy.get())
 							.requires(plain.get())
 							.requires(moss)
 							.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(moss))
-							.save(recipe, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, mossy.getId().getPath() + "_from_"
+							.save(recipe, recipeKey(DungeonBlocks.MOD_ID, mossy.getId().getPath() + "_from_"
 									+ BuiltInRegistries.BLOCK.getKey(moss).getPath()));
 				}
 				if (mossyBase != null) {
-					SingleItemRecipeBuilder.stonecutting(Ingredient.of(mossyBase), RecipeCategory.BUILDING_BLOCKS, mossy.get())
+					SingleItemRecipeBuilder.stonecutting(Ingredient.of(mossyBase), RecipeCategory.BUILDING_BLOCKS, mossy.get(), 1)
 							.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(mossyBase))
 							.save(recipe);
 				}
@@ -1058,7 +1088,7 @@ public class Recipes extends RecipeProvider {
 		}
 
 		/** One stair, two slabs, two facades or four quarter facades to a brick. A family lacking a piece passes null. */
-		private static void cutPieces(RecipeOutput recipe, DeferredHolder<Block, Block> brick, DeferredHolder<Block, ? extends Block> stairs,
+		private void cutPieces(RecipeOutput recipe, DeferredHolder<Block, Block> brick, DeferredHolder<Block, ? extends Block> stairs,
 									  DeferredHolder<Block, ? extends Block> slab, DeferredHolder<Block, Block> facade, DeferredHolder<Block, Block> quarterFacade) {
 			cutPiece(recipe, brick, stairs, 1);
 			cutPiece(recipe, brick, slab, 2);
@@ -1066,7 +1096,7 @@ public class Recipes extends RecipeProvider {
 			cutPiece(recipe, brick, quarterFacade, 4);
 		}
 
-		private static void cutPiece(RecipeOutput recipe, DeferredHolder<Block, Block> brick, DeferredHolder<Block, ? extends Block> piece, int count) {
+		private void cutPiece(RecipeOutput recipe, DeferredHolder<Block, Block> brick, DeferredHolder<Block, ? extends Block> piece, int count) {
 			if (piece == null) {
 				return;
 			}
@@ -1079,8 +1109,8 @@ public class Recipes extends RecipeProvider {
 		 * One item places the whole two-block table, so the recipe yields a single output for what
 		 * reads as a trestle: a run of slabs over two uprights.
 		 */
-		private static void slabTable(RecipeOutput recipe, DeferredHolder<Block, Block> table, Block slab, Block base) {
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, table.get())
+		private void slabTable(RecipeOutput recipe, DeferredHolder<Block, Block> table, Block slab, Block base) {
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, table.get())
 					.pattern("xxx")
 					.pattern("y y")
 					.define('x', slab)
@@ -1090,8 +1120,8 @@ public class Recipes extends RecipeProvider {
 		}
 
 		/** A lid of slabs over a chest of the carved block. */
-		private static void sarcophagus(RecipeOutput recipe, DeferredHolder<Block, Block> sarcophagus, Block slab, Block carved) {
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, sarcophagus.get())
+		private void sarcophagus(RecipeOutput recipe, DeferredHolder<Block, Block> sarcophagus, Block slab, Block carved) {
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, sarcophagus.get())
 					.pattern("sss")
 					.pattern("ccc")
 					.define('s', slab)
@@ -1101,9 +1131,9 @@ public class Recipes extends RecipeProvider {
 		}
 
 		/** Wool on a rod of sticks with the scene's dye; the worn one is the pristine one and coarse dirt. */
-		private static void tapestry(RecipeOutput recipe, DeferredHolder<Block, Block> pristine,
+		private void tapestry(RecipeOutput recipe, DeferredHolder<Block, Block> pristine,
 				DeferredHolder<Block, Block> worn, Item dye) {
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, pristine.get())
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, pristine.get())
 					.pattern("sss")
 					.pattern("wdw")
 					.pattern("www")
@@ -1112,7 +1142,7 @@ public class Recipes extends RecipeProvider {
 					.define('d', dye)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(dye))
 					.save(recipe);
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, worn.get())
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.DECORATIONS, worn.get())
 					.requires(pristine.get())
 					.requires(Blocks.COARSE_DIRT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(pristine.get()))
@@ -1120,8 +1150,8 @@ public class Recipes extends RecipeProvider {
 		}
 
 		/** A lid of the wood's slabs over its planks, with a bone laid in. */
-		private static void coffin(RecipeOutput recipe, DeferredHolder<Block, Block> coffin, Block slab, Block planks) {
-			ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, coffin.get())
+		private void coffin(RecipeOutput recipe, DeferredHolder<Block, Block> coffin, Block slab, Block planks) {
+			ShapedRecipeBuilder.shaped(items, RecipeCategory.DECORATIONS, coffin.get())
 					.pattern("sss")
 					.pattern("pbp")
 					.define('s', slab)
@@ -1135,8 +1165,8 @@ public class Recipes extends RecipeProvider {
 		 * Shapeless: the stripped block plus flint to sharpen it. The flint is what keeps this clear
 		 * of vanilla's one-log-to-planks recipe, which a lone stripped log would collide with.
 		 */
-		private static void sharpened(RecipeOutput recipe, DeferredHolder<Block, Block> sharpened, Block stripped) {
-			ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, sharpened.get())
+		private void sharpened(RecipeOutput recipe, DeferredHolder<Block, Block> sharpened, Block stripped) {
+			ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, sharpened.get())
 					.requires(stripped)
 					.requires(Items.FLINT)
 					.unlockedBy(CRITERIA, InventoryChangeTrigger.TriggerInstance.hasItems(stripped))

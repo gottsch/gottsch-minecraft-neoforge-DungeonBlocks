@@ -2,7 +2,7 @@
   "parent": "block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "chain": "minecraft:block/chain",
+    "chain": "minecraft:block/iron_chain",
     "iron": "dungeonblocks:block/dark_iron",
     "particle": "dungeonblocks:block/dark_iron"
   },

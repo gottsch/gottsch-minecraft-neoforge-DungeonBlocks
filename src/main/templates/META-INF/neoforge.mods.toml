@@ -1,9 +1,3 @@
-# The name of the mod loader type to load - for regular FML @Mod mods it should be javafml
-modLoader="javafml"
-
-# A version range to match for said mod loader - for regular FML @Mod it will be the FML/loader version
-loaderVersion="${loader_version_range}"
-
 # License
 license="${mod_license}"
 
@@ -14,9 +8,9 @@ issueTrackerURL="https://github.com/gottsch/gottsch-minecraft-dungeonblocks/issu
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-updateJSONURL="https://raw.githubusercontent.com/gottsch/gottsch-minecraft-neoforge-DungeonBlocks/1.21.1-main/update.json"
+updateJSONURL="https://raw.githubusercontent.com/gottsch/gottsch-minecraft-neoforge-DungeonBlocks/26.1.2-main/update.json"
 displayURL="https://www.curseforge.com/minecraft/mc-mods/dungeonblocks"
-logoFile="dungeonblocks_logo.png"
+iconFile="dungeonblocks_logo.png"
 credits=""
 authors="${mod_authors}"
 description='''${mod_description}'''

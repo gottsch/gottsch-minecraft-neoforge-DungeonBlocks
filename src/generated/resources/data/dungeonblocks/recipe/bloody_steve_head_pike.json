@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "l": {
-      "item": "minecraft:leather"
-    },
-    "r": {
-      "item": "minecraft:red_dye"
-    },
-    "s": {
-      "item": "minecraft:stick"
-    }
+    "l": "minecraft:leather",
+    "r": "minecraft:red_dye",
+    "s": "minecraft:stick"
   },
   "pattern": [
     "lr",
@@ -18,7 +12,6 @@
     "s "
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:bloody_steve_head_pike"
   }
 }

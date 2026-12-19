@@ -19,27 +19,33 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.blockentity.client;
 
-import net.minecraft.world.phys.AABB;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import mod.gottsch.forge.dungeonblocks.core.block.ChandelierBlock;
 import mod.gottsch.forge.dungeonblocks.core.block.LargeChandelierBlock;
 import mod.gottsch.forge.dungeonblocks.core.blockentity.LargeChandelierBlockEntity;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelManager;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * Draws a {@link LargeChandelierBlock} from its nine part models,
@@ -53,41 +59,54 @@ import net.minecraft.core.registries.BuiltInRegistries;
  *
  * @author Mark Gottschling on 11/04/2026
  */
-public class LargeChandelierRenderer implements BlockEntityRenderer<LargeChandelierBlockEntity> {
-    private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
-            Direction.WEST, Direction.EAST, null};
+public class LargeChandelierRenderer implements BlockEntityRenderer<LargeChandelierBlockEntity, LargeChandelierRenderer.State> {
 
     public LargeChandelierRenderer(BlockEntityRendererProvider.Context context) {
     }
 
     /** One part's model, for the block with this registry id. ClientSetup registers all eighteen per block. */
-    public static ModelResourceLocation partModel(ResourceLocation block, boolean lit, int x, int z) {
-        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(block.getNamespace(), "block/" + block.getPath() + (lit ? "_lit" : "") + "_" + x + "_" + z));
+    public static Identifier partModel(Identifier block, boolean lit, int x, int z) {
+        return Identifier.fromNamespaceAndPath(block.getNamespace(), "block/" + block.getPath() + (lit ? "_lit" : "") + "_" + x + "_" + z);
+    }
+
+    /** Which chandelier, lit or not. */
+    public static class State extends BlockEntityRenderState {
+        @Nullable Identifier block;
+        boolean lit;
+        CardinalLighting lighting = CardinalLighting.DEFAULT;
     }
 
     @Override
-    public void render(LargeChandelierBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers,
-                       int light, int overlay) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(LargeChandelierBlockEntity be, State out, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(be, out, partialTick, camera, breakProgress);
         BlockState state = be.getBlockState();
         if (be.getLevel() == null || !(state.getBlock() instanceof LargeChandelierBlock)) {
+            out.block = null;
             return;
         }
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        boolean lit = state.getValue(ChandelierBlock.LIT);
-        ModelManager models = Minecraft.getInstance().getModelManager();
-        VertexConsumer consumer = buffers.getBuffer(RenderType.cutout());
-        RandomSource random = RandomSource.create(42L);
+        out.block = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        out.lit = state.getValue(ChandelierBlock.LIT);
+        out.lighting = ((ClientLevel) be.getLevel()).cardinalLighting();
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.block == null) {
+            return;
+        }
         for (int x = 0; x < 3; x++) {
             for (int z = 0; z < 3; z++) {
-                BakedModel part = models.getModel(partModel(id, lit, x, z));
+                QuadCollection part = StandaloneModels.get(partModel(state.block, state.lit, x, z));
                 pose.pushPose();
                 pose.translate(x - 1, 0, z - 1);
-                for (Direction side : SIDES) {
-                    for (BakedQuad quad : part.getQuads(state, side, random, ModelData.EMPTY, RenderType.cutout())) {
-                        float shade = be.getLevel().getShade(quad.getDirection(), quad.isShade());
-                        consumer.putBulkData(pose.last(), quad, shade, shade, shade, 1F, light, overlay);
-                    }
-                }
+                collector.submitCustomGeometry(pose, RenderTypes.cutoutMovingBlock(), (p, buffer) ->
+                        StandaloneModels.draw(p, buffer, part, state.lighting, Rotation.NONE, state.lightCoords, OverlayTexture.NO_OVERLAY));
                 pose.popPose();
             }
         }

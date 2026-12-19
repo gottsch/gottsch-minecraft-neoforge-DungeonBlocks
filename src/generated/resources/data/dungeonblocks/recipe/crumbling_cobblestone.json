@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "item": "minecraft:cobblestone"
-    },
-    {
-      "item": "minecraft:gravel"
-    }
+    "minecraft:cobblestone",
+    "minecraft:gravel"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:crumbling_cobblestone"
   }
 }

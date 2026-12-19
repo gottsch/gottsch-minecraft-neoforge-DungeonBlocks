@@ -19,8 +19,9 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import mod.gottsch.forge.dungeonblocks.core.setup.Registration;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -55,19 +56,19 @@ public final class ModMaterials {
      * smooth sandstone uses the {@code sandstone_top} texture). The ingredient defaults to
      * {@code base}; it is a supplier because some ingredients are this mod's own blocks.
      */
-    public record Material(String name, Block base, ResourceLocation texture, Supplier<Block> ingredient) {
+    public record Material(String name, Block base, Identifier texture, Supplier<Block> ingredient) {
         /** Convenience: texture defaults to {@code minecraft:block/<name>}. */
         public Material(String name, Block base) {
-            this(name, base, ResourceLocation.withDefaultNamespace("block/" + name));
+            this(name, base, Identifier.withDefaultNamespace("block/" + name));
         }
 
-        public Material(String name, Block base, ResourceLocation texture) {
+        public Material(String name, Block base, Identifier texture) {
             this(name, base, texture, () -> base);
         }
 
         /** Fresh, mutable properties copied from the base block. Call once per block. */
         public BlockBehaviour.Properties props() {
-            return BlockBehaviour.Properties.ofFullCopy(base);
+            return Registration.copy(base);
         }
     }
 
@@ -75,8 +76,8 @@ public final class ModMaterials {
      * Texture owned by this mod rather than vanilla. Used by the materials that have no vanilla
      * block behind them — the mossy deepslates, which vanilla does not ship in any form.
      */
-    private static ResourceLocation modTexture(String name) {
-        return ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/" + name);
+    private static Identifier modTexture(String name) {
+        return Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "block/" + name);
     }
 
     /**
@@ -97,11 +98,11 @@ public final class ModMaterials {
             new Material("obsidian", Blocks.OBSIDIAN),
 
             new Material("sandstone", Blocks.SANDSTONE),
-            new Material("smooth_sandstone", Blocks.SMOOTH_SANDSTONE, ResourceLocation.withDefaultNamespace("block/sandstone_top")),
+            new Material("smooth_sandstone", Blocks.SMOOTH_SANDSTONE, Identifier.withDefaultNamespace("block/sandstone_top")),
             new Material("chiseled_sandstone", Blocks.CHISELED_SANDSTONE),
             new Material("cut_sandstone", Blocks.CUT_SANDSTONE),
             new Material("red_sandstone", Blocks.RED_SANDSTONE),
-            new Material("smooth_red_sandstone", Blocks.SMOOTH_RED_SANDSTONE, ResourceLocation.withDefaultNamespace("block/red_sandstone_top")),
+            new Material("smooth_red_sandstone", Blocks.SMOOTH_RED_SANDSTONE, Identifier.withDefaultNamespace("block/red_sandstone_top")),
             new Material("chiseled_red_sandstone", Blocks.CHISELED_RED_SANDSTONE),
             new Material("cut_red_sandstone", Blocks.CUT_RED_SANDSTONE),
 
@@ -161,18 +162,18 @@ public final class ModMaterials {
             stripped("spruce", Blocks.STRIPPED_SPRUCE_WOOD, Blocks.STRIPPED_SPRUCE_LOG));
 
     private static Material plank(String wood, Block planks) {
-        return new Material(wood, planks, ResourceLocation.parse("block/" + wood + "_planks"));
+        return new Material(wood, planks, Identifier.parse("block/" + wood + "_planks"));
     }
 
     private static Material stripped(String wood, Block props, Block log) {
-        return new Material("stripped_" + wood, props, ResourceLocation.parse("block/stripped_" + wood + "_log"), () -> log);
+        return new Material("stripped_" + wood, props, Identifier.parse("block/stripped_" + wood + "_log"), () -> log);
     }
 
     /** Materials only a block-type or two use: barred windows (terracotta), ledges (concrete). */
     public static final List<Material> OTHER = List.of(
             new Material("terracotta", Blocks.TERRACOTTA),
             // drawn with plain stone's texture
-            new Material("light_gray_concrete", Blocks.LIGHT_GRAY_CONCRETE, ResourceLocation.parse("block/stone")));
+            new Material("light_gray_concrete", Blocks.LIGHT_GRAY_CONCRETE, Identifier.parse("block/stone")));
 
     private static final Map<String, Material> BY_NAME = new LinkedHashMap<>();
 

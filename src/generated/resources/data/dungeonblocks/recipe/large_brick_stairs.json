@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "dungeonblocks:large_bricks"
-  },
+  "ingredient": "dungeonblocks:large_bricks",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:large_brick_stairs"
   }
 }

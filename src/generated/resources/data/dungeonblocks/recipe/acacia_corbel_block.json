@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "minecraft:acacia_planks"
-  },
+  "ingredient": "minecraft:acacia_planks",
   "result": {
-    "count": 1,
     "id": "dungeonblocks:acacia_corbel_block"
   }
 }

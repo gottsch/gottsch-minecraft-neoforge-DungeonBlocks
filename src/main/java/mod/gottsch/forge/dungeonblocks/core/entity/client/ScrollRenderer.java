@@ -22,25 +22,26 @@ import com.mojang.math.Axis;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import mod.gottsch.forge.dungeonblocks.core.entity.ScrollEntity;
 import mod.gottsch.forge.dungeonblocks.core.entity.ScrollVariant;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.EnumMap;
 import java.util.Map;
 
 /** Draws a {@link ScrollModel} at 32 texels to the block, as the tomes are drawn, unrolling toward whoever laid it. */
-public class ScrollRenderer extends EntityRenderer<ScrollEntity> {
+public class ScrollRenderer extends EntityRenderer<ScrollEntity, ScrollModel.State> {
 	private static final float SCALE = 0.5F;
 	/** Lifts it off the surface it lies on, which it would otherwise fight. */
 	private static final double FLOOR_CLEARANCE = 0.002D;
-	private static final Map<ScrollVariant, ResourceLocation> TEXTURES = new EnumMap<>(ScrollVariant.class);
+	private static final Map<ScrollVariant, Identifier> TEXTURES = new EnumMap<>(ScrollVariant.class);
 
 	static {
 		for (ScrollVariant variant : ScrollVariant.values()) {
-			TEXTURES.put(variant, ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "textures/entity/scroll/" + variant.id() + ".png"));
+			TEXTURES.put(variant, Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "textures/entity/scroll/" + variant.id() + ".png"));
 		}
 	}
 
@@ -53,22 +54,28 @@ public class ScrollRenderer extends EntityRenderer<ScrollEntity> {
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(ScrollEntity entity) {
-		return TEXTURES.get(entity.getVariant());
+	public ScrollModel.State createRenderState() {
+		return new ScrollModel.State();
 	}
 
 	@Override
-	public void render(ScrollEntity entity, float entityYaw, float partialTicks, PoseStack poseStack,
-			MultiBufferSource buffer, int packedLight) {
+	public void extractRenderState(ScrollEntity entity, ScrollModel.State state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		state.yaw = entity.getYRot(partialTicks);
+		state.variant = entity.getVariant();
+		state.openness = entity.getOpenness(partialTicks);
+	}
+
+	@Override
+	public void submit(ScrollModel.State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 		poseStack.pushPose();
 		poseStack.translate(0.0D, FLOOR_CLEARANCE, 0.0D);
 		// the model unrolls toward +z; turned back along the placer's look, it unrolls toward them
-		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entityYaw));
+		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - state.yaw));
 		poseStack.scale(SCALE, SCALE, SCALE);
-		this.model.setupAnim(entity.getOpenness(partialTicks));
-		this.model.renderToBuffer(poseStack, buffer.getBuffer(this.model.renderType(this.getTextureLocation(entity))),
-				packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+		collector.submitModel(this.model, state, poseStack, TEXTURES.get(state.variant), state.lightCoords,
+				OverlayTexture.NO_OVERLAY, state.outlineColor, null);
 		poseStack.popPose();
-		super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+		super.submit(state, poseStack, collector, camera);
 	}
 }

@@ -2,18 +2,11 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:chain"
-    },
-    {
-      "item": "minecraft:chain"
-    },
-    {
-      "item": "minecraft:coal"
-    }
+    "minecraft:iron_chain",
+    "minecraft:iron_chain",
+    "minecraft:coal"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:medium_chain"
   }
 }

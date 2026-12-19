@@ -4,7 +4,7 @@
   "textures": {
     "bone": "minecraft:entity/skeleton/skeleton",
     "cage": "dungeonblocks:block/dark_iron",
-    "chain": "minecraft:block/chain",
+    "chain": "minecraft:block/iron_chain",
     "particle": "dungeonblocks:block/dark_iron"
   },
   "elements": [

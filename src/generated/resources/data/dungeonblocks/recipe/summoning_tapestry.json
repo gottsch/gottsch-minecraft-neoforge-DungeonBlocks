@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "d": {
-      "item": "minecraft:black_dye"
-    },
-    "s": {
-      "item": "minecraft:stick"
-    },
-    "w": {
-      "tag": "minecraft:wool"
-    }
+    "d": "minecraft:black_dye",
+    "s": "minecraft:stick",
+    "w": "#minecraft:wool"
   },
   "pattern": [
     "sss",
@@ -18,7 +12,6 @@
     "www"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:summoning_tapestry"
   }
 }

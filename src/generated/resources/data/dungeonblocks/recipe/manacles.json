@@ -2,19 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "minecraft:chain"
-    },
-    "i": {
-      "item": "minecraft:iron_ingot"
-    }
+    "c": "minecraft:iron_chain",
+    "i": "minecraft:iron_ingot"
   },
   "pattern": [
     " c ",
     "i i"
   ],
   "result": {
-    "count": 1,
     "id": "dungeonblocks:manacles"
   }
 }

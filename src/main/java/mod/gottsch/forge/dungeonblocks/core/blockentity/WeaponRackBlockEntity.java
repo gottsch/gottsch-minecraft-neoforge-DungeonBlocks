@@ -19,6 +19,11 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.blockentity;
 
+import mod.gottsch.forge.dungeonblocks.core.util.LegacyItems;
+import net.minecraft.world.Containers;
+import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.HolderLookup;
 import mod.gottsch.forge.dungeonblocks.core.block.WeaponRackBlock;
 import net.minecraft.core.BlockPos;
@@ -74,17 +79,30 @@ public class WeaponRackBlockEntity extends BlockEntity implements Clearable {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         // cleared first: an update that no longer lists a slot means that slot was emptied
         items.clear();
-        ContainerHelper.loadAllItems(tag, items, registries);
+        // as ContainerHelper.loadAllItems, but a weapon saved by 1.21.1 is upgraded
+        for (ItemStackWithSlot entry : input.listOrEmpty("Items", LegacyItems.STACK_WITH_SLOT)) {
+            if (entry.isValidInContainer(items.size())) {
+                items.set(entry.slot(), entry.stack());
+            }
+        }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        ContainerHelper.saveAllItems(tag, items, true, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        ContainerHelper.saveAllItems(output, items, true);
+    }
+
+    /** The weapons drop when the rack goes. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level != null) {
+            Containers.dropContents(level, pos, items);
+        }
     }
 
     @Override

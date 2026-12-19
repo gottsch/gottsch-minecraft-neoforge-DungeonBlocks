@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "p": {
-      "item": "minecraft:spruce_planks"
-    },
-    "s": {
-      "item": "minecraft:stick"
-    }
+    "p": "minecraft:spruce_planks",
+    "s": "minecraft:stick"
   },
   "pattern": [
     "ppp",

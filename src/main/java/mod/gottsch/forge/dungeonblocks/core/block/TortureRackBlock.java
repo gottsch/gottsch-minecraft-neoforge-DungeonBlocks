@@ -17,6 +17,9 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -126,8 +129,7 @@ public class TortureRackBlock extends HorizontalDirectionalBlock {
 
     /** Each part needs its neighbours along the rack; losing one destroys the rest, as a unit. */
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighbourPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
         Direction facing = state.getValue(FACING);
         Part part = state.getValue(PART);
         if (direction == facing && part != Part.HEAD) {
@@ -154,7 +156,7 @@ public class TortureRackBlock extends HorizontalDirectionalBlock {
      */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && state.getValue(PART) != Part.FOOT) {
+        if (!level.isClientSide() && player.isCreative() && state.getValue(PART) != Part.FOOT) {
             BlockPos foot = foot(pos, state);
             BlockState footState = level.getBlockState(foot);
             if (isPart(footState, Part.FOOT, state.getValue(FACING))) {
@@ -167,7 +169,7 @@ public class TortureRackBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             int tension = (state.getValue(TENSION) + 1) % 3;
             BlockPos foot = foot(pos, state);
             for (int i = 0; i < 3; i++) {
@@ -184,7 +186,7 @@ public class TortureRackBlock extends HorizontalDirectionalBlock {
                 level.playSound(null, pos, SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), SoundSource.BLOCKS, 1.0F, 0.5F + 0.1F * tension);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

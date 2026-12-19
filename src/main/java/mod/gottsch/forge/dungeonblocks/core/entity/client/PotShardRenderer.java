@@ -18,16 +18,17 @@
 package mod.gottsch.forge.dungeonblocks.core.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
 import mod.gottsch.forge.dungeonblocks.core.entity.PotMaterial;
 import mod.gottsch.forge.dungeonblocks.core.entity.PotShardEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders shard debris as a small ceramic chip tumbling through the air, its
@@ -36,11 +37,11 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on Jul 25, 2026
  */
-public class PotShardRenderer extends EntityRenderer<PotShardEntity> {
+public class PotShardRenderer extends EntityRenderer<PotShardEntity, PotShardRenderer.State> {
 
 	// one texture per pot material, indexed by ordinal — a new pot colour is a PotMaterial constant
 	// and its shard PNG, nothing here.
-	private static final ResourceLocation[] TEXTURES = buildTextures();
+	private static final Identifier[] TEXTURES = buildTextures();
 
 	private final PotShardModel[] models;
 
@@ -52,38 +53,46 @@ public class PotShardRenderer extends EntityRenderer<PotShardEntity> {
 		}
 	}
 
-	private static ResourceLocation[] buildTextures() {
+	private static Identifier[] buildTextures() {
 		PotMaterial[] materials = PotMaterial.values();
-		ResourceLocation[] textures = new ResourceLocation[materials.length];
+		Identifier[] textures = new Identifier[materials.length];
 		for (int i = 0; i < materials.length; i++) {
-			textures[i] = ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID,
+			textures[i] = Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID,
 					"textures/entity/" + materials[i].getShardTexture() + ".png");
 		}
 		return textures;
 	}
 
-	@Override
-	public ResourceLocation getTextureLocation(PotShardEntity entity) {
-		return TEXTURES[entity.getMaterial().ordinal()];
+	/** The shard's tumble, shape and material. */
+	public static class State extends EntityRenderState {
+		float spin;
+		int variant;
+		int material;
 	}
 
 	@Override
-	public void render(PotShardEntity entity, float entityYaw, float partialTicks, PoseStack poseStack,
-			MultiBufferSource buffer, int packedLight) {
-		poseStack.pushPose();
+	public State createRenderState() {
+		return new State();
+	}
 
+	@Override
+	public void extractRenderState(PotShardEntity entity, State state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
 		// spinTicks stops advancing once the shard settles, and dropping partialTicks at that point
 		// avoids a last sub-tick nudge — so the tumble freezes cleanly instead of creeping.
-		float spin = entity.getSpinTicks() + (entity.isLanded() ? 0.0F : partialTicks);
-		poseStack.mulPose(Axis.XP.rotationDegrees(spin * 27.0F));
-		poseStack.mulPose(Axis.ZP.rotationDegrees(spin * 19.0F));
+		state.spin = entity.getSpinTicks() + (entity.isLanded() ? 0.0F : partialTicks);
+		state.variant = Math.floorMod(entity.getVariant(), this.models.length);
+		state.material = entity.getMaterial().ordinal();
+	}
 
-		PotShardModel model = this.models[Math.floorMod(entity.getVariant(), this.models.length)];
-		VertexConsumer vertexConsumer = buffer.getBuffer(model.renderType(this.getTextureLocation(entity)));
-		model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY,
-				0xFFFFFFFF);
-
+	@Override
+	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+		poseStack.pushPose();
+		poseStack.mulPose(Axis.XP.rotationDegrees(state.spin * 27.0F));
+		poseStack.mulPose(Axis.ZP.rotationDegrees(state.spin * 19.0F));
+		collector.submitModel(this.models[state.variant], state, poseStack, TEXTURES[state.material], state.lightCoords,
+				OverlayTexture.NO_OVERLAY, state.outlineColor, null);
 		poseStack.popPose();
-		super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+		super.submit(state, poseStack, collector, camera);
 	}
 }

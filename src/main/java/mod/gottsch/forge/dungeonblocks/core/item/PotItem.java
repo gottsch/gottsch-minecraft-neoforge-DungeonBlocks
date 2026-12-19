@@ -17,8 +17,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.item;
 
+import net.minecraft.world.entity.EntitySpawnReason;
 import mod.gottsch.forge.dungeonblocks.core.entity.PotEntity;
-import mod.gottsch.forge.dungeonblocks.core.entity.client.PotItemRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -63,11 +63,11 @@ public class PotItem extends Item {
 
 		Player player = context.getPlayer();
 
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			// built through the EntityType factory, not `new PotEntity(...)`, so the type's material
 			// (see ModEntityTypes#potOf) is applied — a directly constructed pot would be terracotta
 			// whatever its type says.
-			PotEntity pot = this.entityType.get().create(level);
+			PotEntity pot = this.entityType.get().create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 			if (pot == null) {
 				return InteractionResult.PASS;
 			}
@@ -87,6 +87,6 @@ public class PotItem extends Item {
 		if (player == null || !player.getAbilities().instabuild) {
 			context.getItemInHand().shrink(1);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 }

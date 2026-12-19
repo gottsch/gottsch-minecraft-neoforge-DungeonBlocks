@@ -32,9 +32,7 @@ public class ModBlockEntityTypes {
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SwingingChainBlockEntity>> SWINGING_CHAIN =
 			Registration.BLOCK_ENTITY_TYPES.register("swinging_chain",
-					() -> BlockEntityType.Builder
-							.of(SwingingChainBlockEntity::new, ModBlocks.SWINGING_CHAIN.get())
-							.build(null));
+					() -> new BlockEntityType<>(SwingingChainBlockEntity::new, ModBlocks.SWINGING_CHAIN.get()));
 
 	/**
 	 * <b>One type for every banner variant.</b> The variants differ only by texture, and the
@@ -44,11 +42,9 @@ public class ModBlockEntityTypes {
 	 */
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DungeonBannerBlockEntity>> DUNGEON_BANNER =
 			Registration.BLOCK_ENTITY_TYPES.register("dungeon_banner",
-					() -> BlockEntityType.Builder
-							.of(DungeonBannerBlockEntity::new, ModBlocks.BANNERS.stream()
+					() -> new BlockEntityType<>(DungeonBannerBlockEntity::new, ModBlocks.BANNERS.stream()
 									.map(DeferredHolder::get)
-									.toArray(net.minecraft.world.level.block.Block[]::new))
-							.build(null));
+									.toArray(net.minecraft.world.level.block.Block[]::new)));
 
 	/**
 	 * Both sarcophagi and every coffin, both halves: the lid's animation for the renderer, and the
@@ -56,52 +52,44 @@ public class ModBlockEntityTypes {
 	 */
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SarcophagusBlockEntity>> SARCOPHAGUS =
 			Registration.BLOCK_ENTITY_TYPES.register("sarcophagus",
-					() -> BlockEntityType.Builder
-							.of(SarcophagusBlockEntity::new, Stream.concat(
+					() -> new BlockEntityType<>(SarcophagusBlockEntity::new, Stream.concat(
 									Stream.of(ModBlocks.STONE_SARCOPHAGUS, ModBlocks.DEEPSLATE_SARCOPHAGUS),
 									ModBlocks.COFFINS.stream())
 									.map(DeferredHolder::get)
-									.toArray(net.minecraft.world.level.block.Block[]::new))
-							.build(null));
+									.toArray(net.minecraft.world.level.block.Block[]::new)));
 
 	/** A tomb door's lower half: where TombDoorRenderer keeps the slab's slide. */
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TombDoorBlockEntity>> TOMB_DOOR =
 			Registration.BLOCK_ENTITY_TYPES.register("tomb_door",
-					() -> BlockEntityType.Builder.of(TombDoorBlockEntity::new, ModBlocks.TOMB_DOOR.get()).build(null));
+					() -> new BlockEntityType<>(TombDoorBlockEntity::new, ModBlocks.TOMB_DOOR.get()));
 
 	/** A saw trap: where SawTrapRenderer keeps how far out the blade is. */
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SawTrapBlockEntity>> SAW_TRAP =
 			Registration.BLOCK_ENTITY_TYPES.register("saw_trap",
-					() -> BlockEntityType.Builder.of(SawTrapBlockEntity::new, ModBlocks.SAW_TRAPS.stream()
+					() -> new BlockEntityType<>(SawTrapBlockEntity::new, ModBlocks.SAW_TRAPS.stream()
 							.map(DeferredHolder::get)
-							.toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+							.toArray(net.minecraft.world.level.block.Block[]::new)));
 
 	/** A large chandelier's core: only there for LargeChandelierRenderer to draw it. */
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LargeChandelierBlockEntity>> LARGE_CHANDELIER =
 			Registration.BLOCK_ENTITY_TYPES.register("large_chandelier",
-					() -> BlockEntityType.Builder.of(LargeChandelierBlockEntity::new, ModBlocks.LARGE_CHANDELIER.get(),
-							ModBlocks.LARGE_BONE_CHANDELIER.get()).build(null));
+					() -> new BlockEntityType<>(LargeChandelierBlockEntity::new, ModBlocks.LARGE_CHANDELIER.get(),
+							ModBlocks.LARGE_BONE_CHANDELIER.get()));
 
 	/** The weapons on a weapon rack, for WeaponRackRenderer to draw. */
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WeaponRackBlockEntity>> WEAPON_RACK =
 			Registration.BLOCK_ENTITY_TYPES.register("weapon_rack",
-					() -> BlockEntityType.Builder
-							.of(WeaponRackBlockEntity::new, ModBlocks.WEAPON_RACK.get())
-							.build(null));
+					() -> new BlockEntityType<>(WeaponRackBlockEntity::new, ModBlocks.WEAPON_RACK.get()));
 
 	/** What stands on a pedestal, for PedestalRenderer to draw. */
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PedestalBlockEntity>> PEDESTAL =
 			Registration.BLOCK_ENTITY_TYPES.register("pedestal",
-					() -> BlockEntityType.Builder
-							.of(PedestalBlockEntity::new, ModBlocks.PEDESTAL.get(), ModBlocks.BLACKSTONE_PEDESTAL.get())
-							.build(null));
+					() -> new BlockEntityType<>(PedestalBlockEntity::new, ModBlocks.PEDESTAL.get(), ModBlocks.BLACKSTONE_PEDESTAL.get()));
 
 	/** The chains on a chain anchor, for ChainRenderer to draw. */
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChainAnchorBlockEntity>> CHAIN_ANCHOR =
 			Registration.BLOCK_ENTITY_TYPES.register("chain_anchor",
-					() -> BlockEntityType.Builder
-							.of(ChainAnchorBlockEntity::new, ModBlocks.CHAIN_ANCHOR.get())
-							.build(null));
+					() -> new BlockEntityType<>(ChainAnchorBlockEntity::new, ModBlocks.CHAIN_ANCHOR.get()));
 
 	public static void register(IEventBus bus) {
 		Registration.registerBlockEntityTypes(bus);

@@ -19,6 +19,7 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.block;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
@@ -163,7 +164,7 @@ public class AltarBlock extends WaterloggedNonCubeFacingBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             for (Part side : new Part[] {Part.LEFT, Part.RIGHT}) {
                 BlockPos sidePos = pos.relative(fromMiddle(state.getValue(FACING), side));
                 level.setBlock(sidePos, state.setValue(PART, side)
@@ -175,7 +176,7 @@ public class AltarBlock extends WaterloggedNonCubeFacingBlock {
     /** A player breaking one part takes the altar down whole; the broken part's loot is the one drop. */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             clearOtherParts(level, pos, state, player);
         }
         return super.playerWillDestroy(level, pos, state, player);
@@ -186,8 +187,8 @@ public class AltarBlock extends WaterloggedNonCubeFacingBlock {
      * reaches them, keeps one blast from dropping three altars.
      */
     @Override
-    public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
-        if (!level.isClientSide) {
+    public void onBlockExploded(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion) {
+        if (!level.isClientSide()) {
             clearOtherParts(level, pos, state, null);
         }
         super.onBlockExploded(state, level, pos, explosion);

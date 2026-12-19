@@ -17,9 +17,8 @@
  */
 package mod.gottsch.forge.dungeonblocks.core.blockentity.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.forge.dungeonblocks.DungeonBlocks;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -28,10 +27,12 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * The banner's geometry: a rod across the top with a cloth hanging beneath it.
@@ -75,8 +76,20 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * @author Mark Gottschling on Sep 12, 2026
  */
-@OnlyIn(Dist.CLIENT)
-public class DungeonBannerModel {
+public class DungeonBannerModel extends Model<DungeonBannerModel.State> {
+
+	/** Whether the banner waves, and where it is in its wave. */
+	public static class State extends BlockEntityRenderState {
+		public boolean animate;
+		/** Game time in ticks, including partial ticks. */
+		public float now;
+		/** 0..1 offset from the block position. */
+		public float phase;
+		public Shape shape = Shape.TALL;
+		public Identifier texture = Identifier.withDefaultNamespace("missingno");
+		public Direction facing = Direction.NORTH;
+	}
+
 
 	/**
 	 * Everything that differs between the two banner heights. The geometry, the texture layout and
@@ -120,7 +133,7 @@ public class DungeonBannerModel {
 			this.sliceLag = sliceLag;
 			this.leanAmplitude = leanAmplitude;
 			this.layer = new ModelLayerLocation(
-					ResourceLocation.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "dungeon_banner"), layerName);
+					Identifier.fromNamespaceAndPath(DungeonBlocks.MOD_ID, "dungeon_banner"), layerName);
 		}
 	}
 
@@ -168,14 +181,17 @@ public class DungeonBannerModel {
 	/** Detuned against SPEED (~7s) so the lean drifts in and out of phase with the billow. */
 	private static final float LEAN_SPEED = 0.0071F;
 
-	private final ModelPart root;
 	/** Index 0 is the slice at the rod; each is the previous one's child. */
 	private final ModelPart[] slices;
 
 	private final Shape shape;
 
 	public DungeonBannerModel(ModelPart root, Shape shape) {
-		this.root = root;
+		// cutout because the cloth's taper is alpha in the texture rather than geometry. CULLING IS
+		// REQUIRED, not a choice: the slices are zero-thickness, so their front and back quads are
+		// coincident and z-fight without it. 26.1 renamed the culled type entityCutoutCull; its entityCutout
+		// does not cull and is the visible bug.
+		super(root, RenderTypes::entityCutoutCull);
 		this.shape = shape;
 		this.slices = new ModelPart[shape.sliceCount];
 		ModelPart parent = root;
@@ -260,7 +276,13 @@ public class DungeonBannerModel {
 		}
 	}
 
-	public void render(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay) {
-		this.root.render(poseStack, consumer, packedLight, packedOverlay);
+	@Override
+	public void setupAnim(State state) {
+		super.setupAnim(state);
+		if (state.animate) {
+			wave(state.now, state.phase);
+		} else {
+			still();
+		}
 	}
 }
