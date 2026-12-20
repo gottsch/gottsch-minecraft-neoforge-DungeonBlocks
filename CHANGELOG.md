@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.2.0] (Minecraft 26.1.2) - Unreleased
+## [3.2.0] (Minecraft 26.1.2) - 2026-12-19
 
 Port of 3.2.0 from NeoForge 1.21.1 to NeoForge 26.1.2 (Java 25). Every block, prop, pot, tome, scroll, trap and chain works as it does on 1.21.1, and worlds from 1.21.1 open with their Dungeon Blocks blocks, block entities and entities in place. Needs Gottsch Core 2.10.0.
 
