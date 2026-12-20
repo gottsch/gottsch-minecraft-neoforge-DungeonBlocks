@@ -13,8 +13,6 @@ Port of 3.2.0 from NeoForge 1.21.1 to NeoForge 26.1.2 (Java 25). Every block, pr
 - Resource packs: chains use vanilla's renamed `minecraft:block/iron_chain` and `minecraft:item/iron_chain` textures. The Weapon Rack's item is now two models, `weapon_rack` and `weapon_rack_item_weapons`, joined in its item definition, since 26.1 keeps item and block sprites on separate atlases.
 - Datapacks: recipes are written the 26.1 way (ingredients as `"#tag"` or `"namespace:item"`).
 
-## [3.2.0] (Minecraft 1.21.1) - Unreleased
-
 ### Added
 
 - **Fan Cobbles** — a floor of small square setts laid in overlapping arcs, the fan paving of old town squares and courtyards, each arc three blocks across. Like the Flagstones, its joints run across block edges and each block picks its part of the pattern from where it is placed, so a floor laid by hand lines up into one sweep of arcs on its own. The arcs bulge the way you face when you lay the first block; every block laid beside it follows that block's direction, so the floor stays one way however you turn. Sneak while placing to start a new direction beside an old one. Cut from cobblestone in a stonecutter.
